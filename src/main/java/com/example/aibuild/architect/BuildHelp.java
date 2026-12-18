@@ -14,7 +14,7 @@ final class BuildHelp {
     static List<Hint> page(String topic,boolean ai,boolean replace,boolean key){
         return switch(topic.toLowerCase(Locale.ROOT)){
             case "presets"->List.of(
-                new Hint("Christmas village","Snowy ground, decorated tree, market, furnished igloos and ice rink. Needs a large flat site with loaded chunks.","/aibuild Christmas village 101x101x48"),
+                new Hint("Christmas village","Snowy ground, decorated tree, market, furnished igloos and ice rink. Needs a large flat site with loaded chunks.","/aibuild Christmas village 70x70x48"),
                 new Hint("Tuscan house","Brick roof, kitchen, seating and sleeping nook. Add “with a garden” for planting.","/aibuild Tuscan house 17x15x12 with a garden"),
                 new Hint("Alpine fort","Four towers, gate, walkway and courtyard market.","/aibuild alpine fort 21x19x12"),
                 new Hint("Watchtower","Compact lookout with ladder access and a raised deck.","/aibuild watchtower 11x11x15"));

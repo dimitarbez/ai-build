@@ -6,19 +6,19 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class WinterVillageTest {
     private static Design parse(String s){return Design.parse(s,null,null,null);}
-    @Test void seasonalPromptUsesASeparateFamilyAndDefaultsToGrandScale(){
+    @Test void seasonalPromptUsesASeparateFamilyAndDefaultsToSeventyBySeventy(){
         for(String s:List.of("big Xmas tree with a market","large Christmas market","grand winter village")){
             var d=parse(s);
             assertEquals(Design.Kind.WINTER_VILLAGE,d.kind());
-            assertEquals(101,d.width());
-            assertEquals(101,d.depth());
+            assertEquals(70,d.width());
+            assertEquals(70,d.depth());
             assertEquals(48,d.height());
         }
         assertThrows(IllegalArgumentException.class,()->parse("Christmas village 52x53x25"));
         assertThrows(IllegalArgumentException.class,()->parse("Christmas village 101x101x49"));
     }
     @Test void allSizesStayInsideThePlanAndDoNotFillTheEntireSite(){
-        for(String size:List.of("53x53x25","54x74x31","101x101x48")){
+        for(String size:List.of("53x53x25","54x74x31","70x70x48","70x101x25","84x70x48","101x101x48")){
             var d=parse("Christmas village "+size);
             var cells=Blueprint.compile(d).cells();
             assertEquals(cells,Blueprint.compile(d).cells());
@@ -71,6 +71,37 @@ class WinterVillageTest {
             "carved_pumpkin[facing=north]","honey_block","bookshelf","end_rod[facing=up]"};
         for(int row=0;row<4;row++)for(int i=0;i<4;i++)
             assertEquals(stock[(row*4+i)%8],p.at(rows[row]-faces[row],2,11+6*i));
+    }
+    @Test void fullSeventyBlockVillageRetainsEveryDistrictAndClearWays() {
+        var p=Blueprint.compile(parse("Christmas village 70x70x48"));
+        assertEquals(70*70,p.cells().stream().filter(c->c.y()==0).count());
+        assertEquals("gold_block",p.at(35,47,38));
+        assertEquals("blue_ice",p.at(35,0,57));
+        assertEquals("smooth_sandstone",p.at(31,4,13));
+        assertEquals("lantern[hanging=true]",p.at(35,4,17));
+        int[] rows={16,24,46,54};
+        String[] stock={"cake[bites=2]","lime_candle[candles=3,lit=true]","azalea","amethyst_cluster[facing=up]",
+            "carved_pumpkin[facing=north]","honey_block","bookshelf","end_rod[facing=up]"};
+        for(int i=0;i<rows.length;i++)for(int j=0;j<4;j++){
+            int x=rows[i],z=10+6*j,f=i%2==0?1:-1;
+            assertEquals("snow_block",p.at(x,5,z));
+            assertEquals("lantern[hanging=true]",p.at(x+3*f,3,z));
+            assertEquals(stock[(i*4+j)%8],p.at(x-f,2,z+1));
+        }
+        for(int x:List.of(8,62))for(int z:List.of(39,49,59)){
+            int f=x<35?1:-1;
+            assertEquals("glowstone",p.at(x,0,z));
+            assertEquals("glowstone",p.at(x,3,z));
+            assertEquals("crafting_table",p.at(x-2*f,1,z+1));
+            assertEquals("spruce_planks",p.at(x+5*f,0,z));
+            for(int y=1;y<=2;y++)assertEquals("air",p.at(x+5*f,y,z));
+        }
+        for(int x:List.of(20,50))for(int z=7;z<=32;z++)for(int y=1;y<=2;y++)
+            assertEquals("air",p.at(x,y,z));
+        for(int x:List.of(14,56))for(int z=32;z<=59;z++){
+            assertEquals("polished_andesite",p.at(x,0,z));
+            for(int y=1;y<=2;y++)assertEquals("air",p.at(x,y,z));
+        }
     }
     @Test void compactMarketKeepsFourStockedBoothsAndClearApproaches(){
         var p=Blueprint.compile(parse("Christmas village 53x53x25"));

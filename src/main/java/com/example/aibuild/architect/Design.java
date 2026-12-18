@@ -28,7 +28,7 @@ public record Design(Kind kind, Style style, int width, int depth, int height, b
         if(k==null)throw new IllegalArgumentException("Choose a fort, cottage, watchtower or Christmas village; e.g. /aibuild small alpine fort 21x19x12.");
         Style t=s.matches(".*\\b(tuscan|tuscany|italian farmhouse)\\b.*")?Style.TUSCAN:s.matches(".*\\b(desert|sandstone|oasis)\\b.*")?Style.DESERT:s.matches(".*\\b(alpine|snowy|snow|taiga)\\b.*")?Style.ALPINE:s.matches(".*\\b(medieval|stone)\\b.*")?Style.MEDIEVAL:palette==null?Style.MEDIEVAL:palette;
         if(k==Kind.WINTER_VILLAGE)t=Style.ALPINE;
-        int[] dims=switch(k){case FORT->new int[]{21,19,12};case COTTAGE->new int[]{13,11,10};case WATCHTOWER->new int[]{11,11,15};case WINTER_VILLAGE->new int[]{101,101,48};};
+        int[] dims=switch(k){case FORT->new int[]{21,19,12};case COTTAGE->new int[]{13,11,10};case WATCHTOWER->new int[]{11,11,15};case WINTER_VILLAGE->new int[]{70,70,48};};
         if(k!=Kind.WINTER_VILLAGE&&s.matches(".*\\b(large|grand)\\b.*")){dims[0]+=4;dims[1]+=4;dims[2]+=2;}
         Matcher m=SIZE.matcher(s);
         if(m.find()){

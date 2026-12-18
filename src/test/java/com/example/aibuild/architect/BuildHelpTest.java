@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class BuildHelpTest {
     @Test void presetsAndSiteContainUsableAdvice(){
         assertTrue(BuildHelp.page("presets",false,false,false).stream()
-            .anyMatch(h->h.example().equals("/aibuild Christmas village 101x101x48")));
+            .anyMatch(h->h.example().equals("/aibuild Christmas village 70x70x48")));
         assertTrue(BuildHelp.page("site",false,false,false).stream()
             .anyMatch(h->h.detail().contains("entrance faces back toward you")));
     }

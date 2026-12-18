@@ -20,13 +20,20 @@ final class WinterVillage {
         new Vendor("cyan_stained_glass","prismarine_bricks","end_rod[facing=up]") // glassworker
     };
     private final int w, dep, h, cx, cz, marketEnd, rinkZ;
-    private final boolean grand;
+    private final boolean grand, village, full;
     private final Blocks b;
 
     static void build(Design d, Blocks out) { new WinterVillage(d,out).build(); }
     private WinterVillage(Design d, Blocks out) {
-        w=d.width(); dep=d.depth(); h=d.height(); cx=w/2; cz=dep/2;
-        grand=w>=85&&dep>=85; marketEnd=grand?32:Math.min(21,cz-7); rinkZ=dep-(grand?13:8); b=out;
+        w=d.width(); dep=d.depth(); h=d.height(); cx=w/2;
+        grand=w>=85&&dep>=85;
+        full=w>=70&&dep>=70;
+        village=full&&!grand;
+        // The full 70-block village shares one deck. Give the tree a little
+        // breathing room behind the market; move the igloos on either side.
+        cz=village?dep/2+3:dep/2;
+        marketEnd=full?32:Math.min(21,cz-7);
+        rinkZ=dep-(full?13:8); b=out;
     }
     private void p(int x,int y,int z,String block) { b.put(x,y,z,block); }
     private void box(int x1,int y1,int z1,int x2,int y2,int z2,String block) {
@@ -84,8 +91,8 @@ final class WinterVillage {
         p(cx,9,z-1,"spruce_leaves[persistent=true]");
     }
     private void tree() {
-        int top=h-5, base=3, foliage=Math.min(grand?12:8,Math.max(6,(h-10)/3));
-        int tiers=grand?7:5;
+        int top=h-5, base=3, foliage=Math.min(full?12:8,Math.max(6,(h-10)/3));
+        int tiers=full?7:5;
         for(int y=1;y<=top;y++) {
             int stem=y<top/3?1:0;
             box(cx-stem,y,cz-stem,cx+stem,y,cz+stem,LOG);
@@ -123,23 +130,23 @@ final class WinterVillage {
     }
     private void market() {
         // Face the two rows onto one walk: a shopper can turn around to see the
-        // opposite counter. The grand fair retains sixteen full-size stalls.
-        int lane=grand?15:8;
+        // opposite counter. The full village retains sixteen full-size stalls.
+        int lane=full?15:8;
         for(int side:new int[]{-1,1})trail(cx+side*lane,7,cx+side*lane,marketEnd,1);
         trail(cx-lane,7,cx+lane,7,1);
         trail(cx-lane,marketEnd,cx+lane,marketEnd,1);
-        int[] rows=grand?new int[]{-19,-11,11,19}:new int[]{-12,12};
-        int slots=grand?4:2;
+        int[] rows=full?new int[]{-19,-11,11,19}:new int[]{-12,12};
+        int slots=full?4:2;
         for(int row=0;row<rows.length;row++) {
             int face=(row%2==0)?1:-1, x=cx+rows[row];
             for(int i=0;i<slots;i++) {
-                int z=grand?10+6*i:10+(marketEnd-13)*i;
+                int z=full?10+6*i:10+(marketEnd-13)*i;
                 stall(x,z,face,row*slots+i);
                 p(x+4*face,0,z,LIGHT);
             }
         }
         // Lighting is over the boulevard; the counter walks keep full headroom.
-        if(grand){festoon(17);festoon(29);}else festoon(15);
+        if(full){festoon(17);festoon(29);}else festoon(15);
         for(int side:new int[]{-1,1})nutcracker(cx+side*4,13);
     }
     private void festoon(int z){
@@ -216,7 +223,7 @@ final class WinterVillage {
             candyCane(cx+side*8,5,side);
             candyCane(cx+side*(radius+3),cz+4,side);
             snowman(cx+side*(radius+4),cz-2);
-            snowman(cx+side*(grand?30:22),rinkZ+3);
+            snowman(cx+side*(grand?30:village?18:22),rinkZ+3);
             int x=cx+side*(radius-4),z=cz+6;
             gift(x,z,side,"red");
             gift(x-side*2,z+2,side,"green");
@@ -248,7 +255,7 @@ final class WinterVillage {
         p(x+side,2,z,"white_carpet");
     }
     private void rink() {
-        int rx=grand?11:7, rz=grand?8:5;
+        int rx=full?11:7, rz=full?8:5;
         for(int x=-rx;x<=rx;x++) for(int z=-rz;z<=rz;z++) {
             double e=(double)x*x/(rx*rx)+(double)z*z/(rz*rz);
             if(e<=1.02) {
@@ -264,12 +271,13 @@ final class WinterVillage {
         }
     }
     private void homes() {
-        int rows=grand?3:1;
-        int first=grand?cz+14:rinkZ;
+        int rows=full?3:1;
+        int first=grand?cz+14:village?rinkZ-18:rinkZ;
         for(int side:new int[]{-1,1}) {
-            int x=cx+side*(grand?24:17), walkway=x-side*6;
-            int junction=grand?cz+12:rinkZ-7;
-            trail(cx,junction,walkway,junction,1);
+            int x=cx+side*(grand?24:village?27:17), walkway=x-side*6;
+            int junction=grand?cz+12:village?marketEnd:rinkZ-7;
+            int from=village?cx+side*15:cx;
+            trail(from,junction,walkway,junction,1);
             trail(walkway,junction,walkway,first+(rows-1)*10,1);
             for(int i=0;i<rows;i++) {
                 int z=first+10*i;
