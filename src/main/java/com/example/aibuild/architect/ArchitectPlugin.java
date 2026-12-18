@@ -2,6 +2,10 @@ package com.example.aibuild.architect;
 import java.util.*;
 import java.util.concurrent.*;
 import org.bukkit.*;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.block.*;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.structure.StructureRotation;
@@ -48,7 +52,20 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
         planner=new BriefPlanner(key,getConfig().getString("openai.model","gpt-4o-mini"));
         freeform=new FreeformPlanner(key,getConfig().getString("openai.freeform_model","gpt-4o-mini"));
         pool=Executors.newFixedThreadPool(maxJobs);
-        Objects.requireNonNull(getCommand("aibuild")).setExecutor(this);
+        var command=Objects.requireNonNull(getCommand("aibuild"));
+        command.setExecutor(this);
+        command.setTabCompleter((sender,ignored,alias,args)->{
+            if(!sender.hasPermission("aibuild.use"))return List.of();
+            var choices=BuildHelp.topics(sender.hasPermission("aibuild.ai"),sender.hasPermission("aibuild.replace"));
+            if(args.length==2&&args[0].equalsIgnoreCase("help"))
+                return choices.stream().filter(t->Set.of("site","presets","ai","replace").contains(t)
+                    &&t.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
+            if(args.length!=1)return List.of();
+            var first=new ArrayList<>(choices);
+            first.removeAll(List.of("site","presets"));
+            first.addAll(List.of("Christmas","Tuscan","fort","watchtower","imagine"));
+            return first.stream().filter(t->t.toLowerCase(Locale.ROOT).startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+        });
         getServer().getPluginManager().registerEvents(this,this);
         getServer().getScheduler().runTaskTimer(this,this::tick,1,1);
     }
@@ -73,13 +90,16 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
             p.sendMessage("Replacing the previewed area from the bottom up.");
             return true;
         }
+        if(prompt.isBlank()||prompt.equalsIgnoreCase("help")||prompt.toLowerCase(Locale.ROOT).startsWith("help ")){
+            showHelp(p,prompt.length()>4?prompt.substring(5).trim():"help");
+            return true;
+        }
         if(running!=null||jobs.size()>=maxJobs){p.sendMessage("Builder busy. Use /aibuild status or try again shortly.");return true;}
         if(prompt.equalsIgnoreCase("undo")){
             Record r=history.get(id);if(r==null){p.sendMessage("Nothing to undo.");return true;}
             if(!r.world().equals(p.getWorld().getUID())){p.sendMessage("Return to the build world to undo.");return true;}
             Job j=newJob(p,false);j.changes.addAll(r.changes());j.phase=Phase.UNDO;j.index=j.changes.size()-1;history.remove(id);progress(j);return true;
         }
-        if(prompt.isBlank()||prompt.equalsIgnoreCase("help")){p.sendMessage("/aibuild small alpine fort 21x19x12 (width x depth x height). Families: fort, cottage, watchtower, Christmas village. Styles: medieval, alpine, desert, Tuscan. Add garden or use imagine <brief>. /aibuild ai <brief> asks AI to design an original structure. Use /aibuild replace <brief> to preview replacing the full volume. /aibuild confirm | status | cancel | undo");return true;}
         if(prompt.length()>400){p.sendMessage("Keep the brief under 400 characters.");return true;}
         if(System.currentTimeMillis()-last.getOrDefault(id,0L)<cooldown*1000L){p.sendMessage("Please wait for the build cooldown.");return true;}
         boolean replace=PlacementPolicy.isReplacement(prompt);
@@ -92,7 +112,7 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
             FreeformPlanner.Request requested;
             try{requested=FreeformPlanner.Request.parse(request.substring(2).trim());}
             catch(IllegalArgumentException ex){p.sendMessage(ex.getMessage());return true;}
-            if(!freeform.configured()){p.sendMessage("AI mode needs an OpenAI API key on the server. Preset builds still work offline.");return true;}
+            if(!freeform.configured()){p.sendMessage("AI mode needs an OpenAI API key on the server. Preset builds still work offline. /aibuild help presets");return true;}
             Job j=newJob(p,replace);
             j.freeform=true;last.put(id,System.currentTimeMillis());
             String stage="AI is designing your blueprint; no blocks placed";
@@ -117,7 +137,7 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
         boolean ai=request.toLowerCase(Locale.ROOT).startsWith("imagine ");
         String brief=ai?request.substring(8).trim():request;
         boolean recognized=Design.family(brief.toLowerCase(Locale.ROOT))!=null;
-        if(!recognized&&!planner.configured()){p.sendMessage("No local match. Try a fort, cottage, watchtower or Christmas village. AI interpretation is not configured.");return true;}
+        if(!recognized&&!planner.configured()){p.sendMessage("No local match. Type /aibuild help presets for commands, or /aibuild help ai to check freeform availability.");return true;}
         boolean remote=(ai||!recognized)&&planner.configured();
         Job j=newJob(p,replace);last.put(id,System.currentTimeMillis());
         String stage=remote?"Interpreting brief (AI); no blocks placed":"Drafting local architecture; no blocks placed";
@@ -135,6 +155,16 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
                 deliver(()->ready(j,chosen.width(),chosen.height(),chosen.label(),blueprint.size(),cells,intro));
             }catch(Exception ex){String msg=ex instanceof IllegalArgumentException?ex.getMessage():"Could not draft this structure.";deliver(()->{if(jobs.get(id)==j)stop(j,msg,false);});}
         });return true;
+    }
+    private void showHelp(Player p,String topic){
+        p.sendMessage(Component.text("AI Build · "+(topic.equalsIgnoreCase("help")?"Quick guide":topic),NamedTextColor.GOLD));
+        for(var hint:BuildHelp.page(topic,p.hasPermission("aibuild.ai"),p.hasPermission("aibuild.replace"),freeform.configured())){
+            p.sendMessage(Component.text(hint.title()+": ",NamedTextColor.WHITE).append(Component.text(hint.detail(),NamedTextColor.GRAY)));
+            if(!hint.example().isEmpty())
+                p.sendMessage(Component.text("  "+hint.example(),NamedTextColor.AQUA)
+                    .clickEvent(ClickEvent.suggestCommand(hint.example()))
+                    .hoverEvent(HoverEvent.showText(Component.text("Click to put this in chat. It won't run until you send it."))));
+        }
     }
     private void ready(Job j,int width,int height,String label,int planned,List<Blueprint.Cell> cells,String intro){
         if(jobs.get(j.id)!=j)return;
@@ -200,7 +230,7 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
             return;
         }
         var cell=j.cells.get(idx);int[] q=j.pos(cell);int x=q[0],y=q[1],z=q[2];
-        if(!inSite(w,x,y,z)){stop(j,"Stopped: site crosses an unloaded chunk, world height or border. Choose a smaller/closer site.",true);return;}
+        if(!inSite(w,x,y,z)){stop(j,"Stopped: site crosses an unloaded chunk, world height or border. Move closer or use a smaller site. /aibuild help site",true);return;}
         Block b=w.getBlockAt(x,y,z);
         BlockData old=b.getBlockData();
         if(!PlacementPolicy.canPlace(old.getMaterial(),j.replace)||(j.replace&&!old.getMaterial().isAir()&&(b.getState() instanceof TileState||b.isLiquid()||(old instanceof org.bukkit.block.data.Waterlogged wl&&wl.isWaterlogged())))){

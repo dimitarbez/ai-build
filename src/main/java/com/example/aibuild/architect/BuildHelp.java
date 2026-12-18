@@ -1,0 +1,46 @@
+package com.example.aibuild.architect;
+
+import java.util.*;
+
+/** Shared, permission-aware guide and tab suggestions. */
+final class BuildHelp {
+    record Hint(String title,String detail,String example){}
+    static List<String> topics(boolean ai,boolean replace){
+        var out=new ArrayList<>(List.of("help","site","presets","status","cancel","undo"));
+        if(ai)out.add("ai");
+        if(replace)out.addAll(List.of("replace","confirm"));
+        return List.copyOf(out);
+    }
+    static List<Hint> page(String topic,boolean ai,boolean replace,boolean key){
+        return switch(topic.toLowerCase(Locale.ROOT)){
+            case "presets"->List.of(
+                new Hint("Christmas village","Snowy ground, decorated tree, market, furnished igloos and ice rink. Needs a large flat site with loaded chunks.","/aibuild Christmas village 101x101x48"),
+                new Hint("Tuscan house","Brick roof, kitchen, seating and sleeping nook. Add “with a garden” for planting.","/aibuild Tuscan house 17x15x12 with a garden"),
+                new Hint("Alpine fort","Four towers, gate, walkway and courtyard market.","/aibuild alpine fort 21x19x12"),
+                new Hint("Watchtower","Compact lookout with ladder access and a raised deck.","/aibuild watchtower 11x11x15"));
+            case "site"->List.of(
+                new Hint("Pick a site","Choose flat, clear ground. The front starts three blocks ahead by default. Look in the direction you want the build to extend. The entrance faces back toward you.",""),
+                new Hint("Measure it","Sizes are width × depth × height, e.g. 21x19x12. If a chunk is unloaded, walk the footprint before retrying or choose a smaller size.",""),
+                new Hint("Keep your blocks","Normal mode never overwrites existing blocks. Build on a fresh site if you already tested this preset.",""));
+            case "ai"->!ai?denied():List.of(
+                new Hint("Freeform AI",key?"Ask for an original design. Include the style, a clear entrance, interior details, and size. Width/depth 5–41, height 4–32.":"AI is not configured on this server. An admin must set an OpenAI API key; presets work without one.","/aibuild ai seaside lighthouse with furnished keeper's room 19x19x24"),
+                new Hint("Imagine vs AI","Imagine interprets a brief as a preset. AI creates new geometry and never silently switches to a preset.",""));
+            case "replace"->!replace?denied():List.of(
+                new Hint("Replace within a volume","The front is where you stand. Your foundation is one block below your feet. Ordinary blocks and interior gaps can be cleared; containers and liquids are protected.","/aibuild replace Tuscan house 17x15x12"),
+                new Hint("Review first","Read the preview, step outside the area, and confirm within 60 seconds. Nothing is changed until you confirm.","/aibuild confirm"),
+                new Hint("Volume cap","Replace checks at most 100,000 cells, including gaps. Use normal mode in a fresh area for the full Christmas village.",""));
+            case "help",""->{
+                var out=new ArrayList<>(List.of(
+                    new Hint("Presets","See the village, house, fort and tower, with commands you can edit before running.","/aibuild help presets"),
+                    new Hint("Site and orientation","Find out where to stand and how to size the build.","/aibuild help site"),
+                    new Hint("Progress and undo","Use /aibuild status to check progress, /aibuild cancel to stop, and /aibuild undo to reverse your latest build. Undo is cleared on restart.","/aibuild status")));
+                if(ai)out.add(new Hint("Freeform AI",key?"Create new geometry from a prompt.":"Requires a server API key; presets still work.","/aibuild help ai"));
+                if(replace)out.add(new Hint("Replace blocks","Preview replacing existing blocks and clearing interior space.","/aibuild help replace"));
+                yield List.copyOf(out);
+            }
+            default->List.of(new Hint("No help topic by that name","Open the guide for available topics.","/aibuild help"));
+        };
+    }
+    private static List<Hint> denied(){return List.of(new Hint("Not available","You don't have permission for this mode.","/aibuild help"));}
+    private BuildHelp(){}
+}

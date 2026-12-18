@@ -9,9 +9,13 @@ Stand at floor level on a **clear, flat site**, facing into the build. You look 
     /aibuild build a small alpine fort 21x19x12
     /aibuild desert cottage 13x11x10 with a garden
     /aibuild medieval watchtower 11x11x15
+    /aibuild help
+    /aibuild help presets
     /aibuild status
     /aibuild cancel
     /aibuild undo
+
+In-game help covers siting, presets, AI and replacement. On clients that support clickable commands, examples fill the chat input without running anything. Tab completes basic commands and help topics.
 
 | Family | Character | Default W×D×H | Accepted dimensions |
 |---|---|---|---|
@@ -39,7 +43,7 @@ Stand at floor level on a **clear, flat site**, facing into the build. You look 
 
 ## Install & configure
 
-1. Build with the Gradle wrapper: `./gradlew clean test shadowJar`. The artifact is `build/libs/ai-build-3.0.6.jar`. Plugin sources target Java 17 and Paper API 1.20.1; the WSL game smoke target is **Paper 1.21.11 on Java 21**. Use the Java version required by your Paper runtime.
+1. Build with the Gradle wrapper: `./gradlew clean test shadowJar`. The artifact is `build/libs/ai-build-3.0.7.jar`. Plugin sources target Java 17 and Paper API 1.20.1; the WSL game smoke target is **Paper 1.21.11 on Java 21**. Use the Java version required by your Paper runtime.
 2. Back up your server, place a **single** AI Build JAR in `plugins/`, then restart normally.
 3. Optionally set `OPENAI_API_KEY` in the server environment or configure `openai.api_key` and `openai.model`. Recognized designs need neither. Do not put real keys in a repository.
 4. Default limits: global 32 operations/tick, 12 placements per job/tick, 1,500 μs soft budget, two simultaneous jobs, eight player undo histories, 15-second build cooldown. Configure under `architect.*` and `build.*` in the shipped config. For an existing installation, old v2 model phases, material list and adaptive batch settings no longer govern the v3 compiler: the curated palettes and scheduler above replace them.
