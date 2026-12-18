@@ -19,11 +19,40 @@ public class ConfigService {
     }
     
     public int getMaxBlocks() {
-        return config.getInt("openai.max_blocks", 2500);
+        return config.getInt("openai.max_blocks", 1800);
+    }
+
+    public double getStructureRatio() {
+        double ratio = config.getDouble("openai.structure_ratio", 0.60);
+        return Math.max(0.0, Math.min(1.0, ratio));
     }
     
     public int getPlacePerTick() {
-        return config.getInt("build.place_per_tick", 150);
+        return getPlacePerTickBase();
+    }
+
+    public int getPlacePerTickBase() {
+        return config.getInt("build.place_per_tick_base", config.getInt("build.place_per_tick", 300));
+    }
+
+    public int getPlacePerTickMin() {
+        return config.getInt("build.place_per_tick_min", 80);
+    }
+
+    public int getPlacePerTickMax() {
+        return config.getInt("build.place_per_tick_max", 600);
+    }
+
+    public double getTargetTps() {
+        return config.getDouble("build.target_tps", 19.2);
+    }
+
+    public long getProgressIntervalMs() {
+        return config.getLong("build.progress_interval_ms", 2000L);
+    }
+
+    public boolean isAllowSelfOverwriteInDetail() {
+        return config.getBoolean("build.allow_self_overwrite_in_detail", true);
     }
     
     public int getCooldownSeconds() {
@@ -56,7 +85,23 @@ public class ConfigService {
     }
     
     public String getModel() {
-        return config.getString("openai.model", "gpt-4o");
+        return config.getString("openai.model", "gpt-4o-mini");
+    }
+
+    public String getModelStructure() {
+        return config.getString("openai.model_structure", getModel());
+    }
+
+    public String getModelDetail() {
+        return config.getString("openai.model_detail", getModel());
+    }
+
+    public int getStructureTimeoutMs() {
+        return config.getInt("openai.structure_timeout_ms", 15000);
+    }
+
+    public int getDetailTimeoutMs() {
+        return config.getInt("openai.detail_timeout_ms", 20000);
     }
     
     public int getTimeoutMs() {

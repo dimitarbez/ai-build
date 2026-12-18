@@ -1,6 +1,7 @@
 package com.example.aibuild.exception;
 
 import java.io.IOException;
+import java.util.Locale;
 
 /**
  * Thrown when OpenAI API calls fail
@@ -28,7 +29,9 @@ public class OpenAIException extends IOException {
     }
     
     public boolean isTimeout() {
-        return getMessage() != null && getMessage().contains("timeout");
+        if (getMessage() == null) return false;
+        String lower = getMessage().toLowerCase(Locale.ROOT);
+        return lower.contains("timeout") || lower.contains("timed out");
     }
     
     public boolean isAuthError() {

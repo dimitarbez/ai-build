@@ -1,43 +1,13 @@
+# Optional. Normal fort, cottage and watchtower commands work entirely offline.
 openai:
-  # Set your OpenAI API key here (get it from https://platform.openai.com/api-keys)
-  # Example: api_key: "sk-proj-abc123..."
-  api_key: "YOUR_OPENAI_API_KEY_HERE"
+  api_key: "" # Prefer OPENAI_API_KEY; never put keys in source control.
   model: "gpt-4o-mini"
-  max_blocks: 500  # Reduced for faster generation
-  timeout_ms: 120000
-
 build:
-  place_per_tick: 250  # Increased for faster building (was 150)
-  cooldown_seconds: 30
+  cooldown_seconds: 15
   forward_offset_blocks: 3
-  replace_only_air: true
-  allowed_materials:
-    - OAK_PLANKS
-    - OAK_LOG
-    - BIRCH_PLANKS
-    - COBBLESTONE
-    - STONE_BRICKS
-    - GLASS_PANE
-    - GLASS
-    - OAK_STAIRS
-    - OAK_SLAB
-    - COBBLESTONE_STAIRS
-    - TORCH
-    - LANTERN
-    - SEA_LANTERN
-    - GLOWSTONE
-    - PAINTING
-    - ITEM_FRAME
-    - FLOWER_POT
-    - POTTED_OAK_SAPLING
-    - POTTED_POPPY
-    - BOOKSHELF
-    - WHITE_CARPET
-    - RED_CARPET
-    - BANNER
-    - WHITE_BANNER
-    - OAK_FENCE
-    - OAK_FENCE_GATE
-
-debug:
-  enabled: false  # Enable timing and performance logs
+architect:
+  operations_per_tick: 32
+  per_job_slice: 12
+  tick_budget_micros: 1500
+  max_jobs: 2
+  undo_histories: 8

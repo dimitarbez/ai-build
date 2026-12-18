@@ -78,6 +78,48 @@ class PlanParserTest {
     }
 
     @Test
+    void testParseCompactV2WithStateTableAndLayer() throws PlanParseException {
+        String json = """
+            {
+              "s": [4, 4, 4],
+              "st": ["[facing=north]"],
+              "b": [
+                [0, 0, 0, 0, -1, 0],
+                [1, 1, 1, 1, 0, 2]
+              ]
+            }
+            """;
+
+        BuildPlan plan = parser.parse(json, materialNames);
+        assertNotNull(plan);
+        assertEquals(2, plan.blocks.size());
+
+        assertNull(plan.blocks.get(0).blockData);
+        assertEquals(0, plan.blocks.get(0).layer);
+
+        assertEquals("[facing=north]", plan.blocks.get(1).blockData);
+        assertEquals(2, plan.blocks.get(1).layer);
+        assertEquals("OAK_PLANKS", plan.blocks.get(1).material);
+    }
+
+    @Test
+    void testParseCompactV2_InvalidStateIdRejected() {
+        String json = """
+            {
+              "s": [4, 4, 4],
+              "st": ["[facing=north]"],
+              "b": [[1, 1, 1, 1, 99, 2]]
+            }
+            """;
+
+        PlanParseException ex = assertThrows(
+                PlanParseException.class,
+                () -> parser.parse(json, materialNames)
+        );
+        assertTrue(ex.getMessage().contains("Invalid state ID"));
+    }
+
+    @Test
     void testParseNullResult() {
         String json = "null";
 

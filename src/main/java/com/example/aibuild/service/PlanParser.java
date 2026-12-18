@@ -24,6 +24,9 @@ public class PlanParser {
         if (json == null || json.isBlank()) {
             throw new PlanParseException("Empty JSON input", "");
         }
+        if (materialNames == null || materialNames.length == 0) {
+            throw new PlanParseException("Material names list is empty", getSnippet(json));
+        }
         
         try {
             JsonReader reader = new JsonReader(new StringReader(json));
@@ -34,7 +37,7 @@ public class PlanParser {
                 throw new PlanParseException("Failed to parse JSON - result is null", getSnippet(json));
             }
             
-            // Expand compact format if present
+            // Expand compact format (v1 + v2) if present
             plan.expandCompact(materialNames);
             
             return plan;

@@ -1,13 +1,15 @@
 name: AIBuild
-version: 2.0.0
-main: com.example.aibuild.AIBuildPlugin
-api-version: 1.20
-
+version: 3.0.3
+main: com.example.aibuild.architect.ArchitectPlugin
+api-version: '1.20'
 commands:
   aibuild:
-    description: Generate an AI building at your location
-    usage: /aibuild <description|undo>
-
+    description: Draft and build a detailed, size-bounded structure on a clear site
+    usage: /aibuild <brief | replace brief | confirm | imagine brief | status | cancel | undo>
+    permission: aibuild.use
 permissions:
   aibuild.use:
+    default: op
+  aibuild.replace:
+    description: Allow explicit replacement of ordinary blocks within a confirmed build volume
     default: op

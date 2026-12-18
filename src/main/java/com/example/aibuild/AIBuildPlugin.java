@@ -48,7 +48,8 @@ public class AIBuildPlugin extends JavaPlugin {
         }
 
         getLogger().info("AIBuild v2 enabled successfully.");
-        getLogger().info("Using model: " + configService.getModel());
+        getLogger().info("Using structure model: " + configService.getModelStructure());
+        getLogger().info("Using detail model: " + configService.getModelDetail());
     }
 
     private boolean isPlaceholder(String key) {

@@ -1,168 +1,53 @@
-# AI Build - Minecraft Plugin
+# AI Build · Architect
 
-A Minecraft Paper plugin that uses AI to help build structures in-game. Players can describe what they want to build, and the AI will generate the structure using Minecraft blocks.
+A Paper plugin for watching a detailed, compact building rise in front of you. Describe the building and its bounding dimensions. The architect compiles the layout locally, checks the site, then places the **actual blocks from the ground up**. The boss bar shows what is happening. No clipboard paste, paid key or world-editing dependency is required.
 
-## Features
+## Try it
 
-- 🤖 AI-powered building using OpenAI
-- 🏗️ Natural language structure generation
-- 📝 Build history tracking
-- ✅ Build validation
-- 🔄 Support for block rotation
+Stand at floor level on a **clear, flat site**, facing into the build. You look toward the front entrance; the near edge starts three blocks ahead. Dimensions are **width × depth × height**, not XYZ. The dimensions bound the entire design, including eaves, towers and chimneys.
 
-## Requirements
+    /aibuild build a small alpine fort 21x19x12
+    /aibuild desert cottage 13x11x10 with a garden
+    /aibuild medieval watchtower 11x11x15
+    /aibuild status
+    /aibuild cancel
+    /aibuild undo
 
-- Java 17 or higher
-- Paper MC 1.20.1 or compatible version
-- OpenAI API key
+| Family | Character | Default W×D×H | Accepted dimensions |
+|---|---|---|---|
+| Fort | Four crenellated towers, ladder hatches, open timber gate, arrow loops, courtyard market and supply stacks | 21×19×12 | Width/depth 17–31, height 10–24 |
+| Cottage | Timber frame, glazed walls, gabled stair roof, workbench and masonry chimney | 13×11×10 | Width/depth 9–31, height 8–18 |
+| Watchtower | Tall braced supports, access ladder, railed lookout and overhanging roof | 11×11×15 | Width/depth 9–17, height 11–24 |
 
-## Building
+**Styles:** medieval stone/spruce, alpine dark oak/deepslate, desert sandstone/acacia. Specify the palette in your prompt, or request a garden. Explicit dimensions take precedence. An unknown concept does not silently become an unrelated building. This is a curated set of scalable architectures, not an unrestricted Minecraft artist. It does not grade hills or find a terrain-safe foundation for you. Flying players can build floating structures.
 
-Build the plugin using Gradle:
+## AI or offline?
 
-```bash
-./gradlew build
-```
+Recognized requests are interpreted locally without an API key or network call. If the optional OpenAI key is set, `/aibuild imagine <brief>` or an unrecognized request invokes **one** background Responses API request with a strict, small schema: family, style, garden. Model text cannot choose commands, coordinates, arbitrary materials or override the player's explicit dimensions. The server never sends player identity, world data or coordinates, only the brief text. A recognized brief can fall back to its local design on timeout; without a supported family a failed interpretation is reported. Architecture and block ordering are deterministic after the brief is selected.
 
-Or using the Makefile:
+## Progress and safeguards
 
-```bash
-make build
-```
+- **Drafting → Checking site → Building layer N/H.** Checking visits intended block positions only; zero blocks are placed in this stage. The placement bar counts confirmed world changes; it never reports invented AI percentages.
+- Only authorized, online players can build; `aibuild.use` defaults to operators. The footprint must stay in loaded chunks, inside the world height and border. An occupied target stops the operation without replacing it. Include deliberate clearance around your build; the plugin does not clear interior air or vegetation.
+- Server world access happens on the main thread. Jobs rotate through a single scheduler with count and wall-clock caps; checking can use spare operations, while placement is further limited per job. A single server/API call cannot be preempted. Limits reduce spikes; they do not promise that every tick finishes in budget.
+- Placement fires a cancellable Bukkit placement event; undo fires a break event. Blocks edited by another player/plugin are not overwritten by undo. Test third-party region protection on your own staging server; plugins that depend on actual player packets, inventory or special hooks are not guaranteed.
+- Cancel/disconnect stops future placement and retains the partial build for undo. Undo is per builder, last build only; retained histories are bounded and are cleared on plugin/server restart. An unloaded undo site pauses rather than intentionally loading chunks; return to that world and resume.
+- Construction uses physics-disabled block writes. On a custom/protected or busy server, test it away from valuable builds first.
 
-The compiled JAR will be in `build/libs/ai-build-0.1.0.jar`.
+## Install & configure
 
-## Installation
+1. Build with the Gradle wrapper: `./gradlew clean test shadowJar`. The artifact is `build/libs/ai-build-3.0.0.jar`. Plugin sources target Java 17 and Paper API 1.20.1; the local game smoke target is **Paper 26.1.2 on Java 25**. Use the Java version required by your Paper runtime.
+2. Back up your server, place a **single** AI Build JAR in `plugins/`, then restart normally.
+3. Optionally set `OPENAI_API_KEY` in the server environment or configure `openai.api_key` and `openai.model`. Recognized designs need neither. Do not put real keys in a repository.
+4. Default limits: global 32 operations/tick, 12 placements per job/tick, 1,500 μs soft budget, two simultaneous jobs, eight player undo histories, 15-second build cooldown. Configure under `architect.*` and `build.*` in the shipped config. For an existing installation, old v2 model phases, material list and adaptive batch settings no longer govern the v3 compiler: the curated palettes and scheduler above replace them.
 
-1. Build the plugin (see above)
-2. Copy the JAR file to your Paper server's `plugins/` folder
-3. Configure your OpenAI API key (see below)
-4. Restart the server
+### Tests and evidence
 
-## Environment variables 🔒
+`ArchitectTest` checks bounds and layer order at minimum/maximum sizes, distinct palettes, geometry, gate traversal, stairs, workshop, lookout access, model-output rejection and deterministic compilation. Existing regression tests remain in the tree. The legacy network-dependent E2E task is **not** evidence for the new designer. CI/ordinary offline requests do not require a paid provider call.
 
-Set your OpenAI API key via environment variable:
+`tools/paper-smoke.cjs` drives a real protocol player against a disposable loopback-only flat Paper server (not a production world). Preauthorize offline player `ArchitectQA` as an operator, set cooldown to 0 and leave the provider key unset. Install `minecraft-protocol` with 26.1.2 support in an isolated test directory, then run `MC_PROTOCOL=/absolute/path/to/node_modules/minecraft-protocol FIXTURE_PORT=25647 node tools/paper-smoke.cjs`. This test intentionally edits a small volume around (0,70,0); use a new test world. It checks failure cases, updates during building, final world blocks, rotation and non-destructive undo. `tools/DumpDesign.java` exports the actual compiler output as ordered TSV if you want to inspect or render a blueprint.
 
-```bash
-export OPENAI_API_KEY="sk-..."
-```
+### Build where you stand
+Use `/aibuild replace small alpine fort 21x19x12`. The front edge starts at your position and the foundation starts one block below your feet. Review the area and changed-block count, step outside, and run `/aibuild confirm` within 60 seconds. This replaces ordinary existing blocks, including planks, and clears gaps in the bounded volume. Containers and other block entities, liquids, and world boundaries stop the preview. The normal command remains air-only. Use `/aibuild undo` before another build or server restart to restore original blocks.
 
-Alternatively, copy `.env.example` to `.env` in the project root and set the key there:
-
-```bash
-cp .env.example .env
-# then edit .env and set OPENAI_API_KEY
-```
-
-> **Security:** Do **not** commit real API keys to source control. Add `.env` to `.gitignore`.
-
-### Using the included utility
-
-A small Java helper `EnvConfig.getOpenAiApiKey()` checks in this order:
-1. `System.getenv("OPENAI_API_KEY")`
-2. `System.getProperty("OPENAI_API_KEY")`
-3. A `.env` file in the project root
-
-This lets you keep secrets in env vars or a local `.env` file for development.
-
-## Usage
-
-Use the `/aibuild` command in-game to create structures:
-
-```
-/aibuild <description>
-```
-
-Examples:
-- `/aibuild create a small wooden house`
-- `/aibuild build a stone tower 10 blocks tall`
-- `/aibuild make a bridge across this gap`
-
-### Undo Command
-
-Undo the last build:
-```
-/aibuild undo
-```
-
-## Configuration
-
-The plugin creates `plugins/AIBuild/config.yml` with these options:
-
-```yaml
-openai:
-  api_key: "sk-proj-PUT_YOUR_ACTUAL_KEY_HERE"
-  model: "gpt-4o-mini"
-  max_blocks: 500
-  timeout_ms: 60000
-
-build:
-  place_per_tick: 150           # Blocks placed per game tick
-  cooldown_seconds: 30          # Cooldown between builds
-  forward_offset_blocks: 3      # Distance in front of player
-  replace_only_air: true        # Only replace air blocks
-  allowed_materials:            # List of allowed materials
-    - OAK_PLANKS
-    - COBBLESTONE
-    # ... more materials
-
-debug:
-  enabled: false                # Enable performance timing logs
-```
-
-## Project Structure
-
-```
-src/main/java/com/example/aibuild/
-├── AIBuildCommand.java       # Main command handler
-├── AIBuildPlugin.java        # Plugin entry point
-├── BlockPlacer.java          # Block placement logic
-├── BuildHistory.java         # Build tracking
-├── BuildValidator.java       # Build validation
-├── EnvConfig.java            # Environment configuration
-├── OpenAIClient.java         # OpenAI API integration
-├── Rotation.java             # Block rotation utilities
-├── exception/
-│   ├── BuildValidationException.java
-│   ├── OpenAIException.java
-│   └── PlanParseException.java
-├── model/
-│   ├── BlockSpec.java
-│   ├── BuildPlan.java
-│   └── Size.java
-├── service/
-│   ├── ConfigService.java
-│   └── PlanParser.java
-└── util/
-    └── DebugTimer.java
-```
-
-## Testing
-
-Run tests using Gradle:
-
-```bash
-./gradlew test
-```
-
-Test coverage includes:
-- **BuildValidator**: 18 unit tests for validation logic
-- **Rotation**: 17 unit tests for coordinate transformations
-- **PlanParser**: 6 unit tests for JSON parsing
-- **OpenAIException**: 7 unit tests for error handling
-
-See [REFACTORING.md](REFACTORING.md) for details on the production-ready improvements.
-
-## Dependencies
-
-- Paper API 1.20.1
-- OkHttp 4.12.0 (HTTP client)
-- Gson 2.10.1 (JSON parsing)
-
-## License
-
-This project is provided as-is for educational and personal use.
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit issues or pull requests.
+Try `/aibuild replace Tuscan house 17x15x12 with a garden` for warm plaster, a clay-colored floor, brick roof, and a furnished sitting nook, kitchen, dining corner, and sleeping alcove.

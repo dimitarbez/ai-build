@@ -4,10 +4,12 @@ import com.example.aibuild.exception.BuildValidationException;
 import com.example.aibuild.model.BlockSpec;
 import com.example.aibuild.model.BuildPlan;
 import com.example.aibuild.model.Size;
+import org.bukkit.Material;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -195,6 +197,55 @@ class BuildValidatorTest {
         plan.blocks.add(new BlockSpec(0, 0, 0, "STONE")); // duplicate
         
         assertDoesNotThrow(() -> BuildValidator.validate(plan));
+    }
+
+    @Test
+    void testDuplicateBlocks_DetailLayerWins() throws BuildValidationException {
+        BuildPlan plan = new BuildPlan();
+        plan.size = new Size(10, 10, 10);
+        plan.blocks = new ArrayList<>();
+
+        BlockSpec structure = new BlockSpec(1, 0, 1, "STONE");
+        structure.layer = 0;
+        plan.blocks.add(structure);
+
+        BlockSpec detail = new BlockSpec(1, 0, 1, "GLASS");
+        detail.layer = 2;
+        plan.blocks.add(detail);
+
+        BuildValidator.validate(plan);
+        assertEquals(1, plan.blocks.size());
+        assertEquals("GLASS", plan.blocks.get(0).material);
+    }
+
+    @Test
+    void testInvalidBlockDataKeyRejected() {
+        BuildPlan plan = new BuildPlan();
+        plan.size = new Size(5, 5, 5);
+        plan.blocks = new ArrayList<>();
+        BlockSpec bad = new BlockSpec(0, 0, 0, "STONE");
+        bad.blockData = "[axis=y]";
+        plan.blocks.add(bad);
+
+        BuildValidationException ex = assertThrows(
+                BuildValidationException.class,
+                () -> BuildValidator.validate(plan)
+        );
+        assertTrue(ex.getMessage().contains("Illegal state key"));
+    }
+
+    @Test
+    void testAllowedMaterialSetIsEnforced() {
+        BuildPlan plan = new BuildPlan();
+        plan.size = new Size(5, 5, 5);
+        plan.blocks = new ArrayList<>();
+        plan.blocks.add(new BlockSpec(0, 0, 0, "STONE"));
+
+        BuildValidationException ex = assertThrows(
+                BuildValidationException.class,
+                () -> BuildValidator.validate(plan, Set.of(Material.OAK_PLANKS))
+        );
+        assertTrue(ex.getMessage().contains("Disallowed material"));
     }
 
     @Test
