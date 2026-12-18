@@ -243,4 +243,3 @@ final class WinterVillage {
         p(x,3,z,LIGHT);
     }
 }
-
