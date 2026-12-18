@@ -36,5 +36,24 @@ final class PlacementPolicy {
         }
         return List.copyOf(out);
     }
+    /**
+     * Large winter presets check all designed blocks, plus two walkable layers over the
+     * designed ground. Air above that clearance is not touched merely because it is
+     * inside the tree's height. The ordered result reuses the normal preview/undo path.
+     */
+    static List<Blueprint.Cell> winterFootprint(Design d,List<Blueprint.Cell> blueprint) {
+        int w=d.width(), depth=d.depth();
+        var sorted=new java.util.TreeMap<Integer,Blueprint.Cell>();
+        for(var c:blueprint)sorted.put((c.y()*depth+c.z())*w+c.x(),c);
+        for(var c:blueprint){
+            if(c.y()!=0)break; // Compiler output is bottom-up.
+            for(int y=1;y<=2;y++){
+                int id=(y*depth+c.z())*w+c.x();
+                if(!sorted.containsKey(id))sorted.put(id,new Blueprint.Cell(c.x(),y,c.z(),"air"));
+            }
+        }
+        if(sorted.size()>MAX_REPLACE_VOLUME)throw new IllegalArgumentException("Village footprint exceeds the 100,000-cell replacement limit.");
+        return List.copyOf(sorted.values());
+    }
     private PlacementPolicy() {}
 }

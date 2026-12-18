@@ -37,4 +37,17 @@ class PlacementPolicyTest {
         var big=Design.parse("fort 101x101x48",null,null,null);
         assertThrows(IllegalArgumentException.class,()->PlacementPolicy.volume(big,Blueprint.compile(big).cells()));
     }
+    @Test void grandVillageReplacesGroundAndWalkingSpaceWithoutClearingEntireBox(){
+        var d=Design.parse("Christmas village 101x101x48",null,null,null);
+        var blueprint=Blueprint.compile(d).cells();
+        var footprint=PlacementPolicy.winterFootprint(d,blueprint);
+        assertTrue(footprint.size()<35_000, "filled footprint is bounded independently from its height");
+        assertTrue(footprint.containsAll(blueprint));
+        assertTrue(footprint.contains(new Blueprint.Cell(0,0,0,"snow_block")));
+        assertTrue(footprint.contains(new Blueprint.Cell(0,1,0,"air")));
+        assertTrue(footprint.contains(new Blueprint.Cell(0,2,0,"air")));
+        assertFalse(footprint.stream().anyMatch(c->c.x()==0&&c.z()==0&&c.y()>2));
+        assertTrue(footprint.stream().anyMatch(c->c.y()==47&&c.data().equals("gold_block")));
+        for(int j=1;j<footprint.size();j++)assertTrue(footprint.get(j-1).y()<=footprint.get(j).y());
+    }
 }

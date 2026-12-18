@@ -6,6 +6,19 @@ final class WinterVillage {
     private static final String SNOW="snow_block", PATH="polished_andesite", EDGE="stone_bricks",
         LOG="spruce_log", PLANK="spruce_planks", LIGHT="glowstone", GOLD="gold_block";
     private static final String[] COLORS={"red","green","blue","purple","orange","cyan","magenta","lime"};
+    // Signs, worktops, and stock are separate so stalls differ in silhouette
+    // and material, not just awning colour. Each display has a suitable base.
+    private record Vendor(String sign,String worktop,String stock){}
+    private static final Vendor[] VENDORS={
+        new Vendor("honeycomb_block","bricks","cake[bites=2]"),                   // gingerbread bakery
+        new Vendor("yellow_wool","cut_copper","lime_candle[candles=3,lit=true]"), // candle maker
+        new Vendor("flowering_azalea_leaves[persistent=true]","moss_block","azalea"),
+        new Vendor("amethyst_block","chiseled_quartz_block","amethyst_cluster[facing=up]"),
+        new Vendor("red_glazed_terracotta[facing=north]","cartography_table","carved_pumpkin[facing=north]"),
+        new Vendor("orange_terracotta","cut_sandstone","honey_block"),           // honey and preserves
+        new Vendor("bookshelf","dark_oak_planks","bookshelf"),                  // bookbinder
+        new Vendor("cyan_stained_glass","prismarine_bricks","end_rod[facing=up]") // glassworker
+    };
     private final int w, dep, h, cx, cz, marketEnd, rinkZ;
     private final boolean grand;
     private final Blocks b;
@@ -13,7 +26,7 @@ final class WinterVillage {
     static void build(Design d, Blocks out) { new WinterVillage(d,out).build(); }
     private WinterVillage(Design d, Blocks out) {
         w=d.width(); dep=d.depth(); h=d.height(); cx=w/2; cz=dep/2;
-        grand=w>=85&&dep>=85; marketEnd=cz-(grand?13:7); rinkZ=dep-(grand?13:8); b=out;
+        grand=w>=85&&dep>=85; marketEnd=grand?32:Math.min(21,cz-7); rinkZ=dep-(grand?13:8); b=out;
     }
     private void p(int x,int y,int z,String block) { b.put(x,y,z,block); }
     private void box(int x1,int y1,int z1,int x2,int y2,int z2,String block) {
@@ -109,23 +122,58 @@ final class WinterVillage {
         }
     }
     private void market() {
-        int[] aisles=grand?new int[]{-25,-12,12,25}:new int[]{-14,14};
-        for(int side:aisles) {
-            int x=cx+side;
-            trail(x,7,x,marketEnd,1);
-        }
-        trail(cx+aisles[0],7,cx+aisles[aisles.length-1],7,1);
-        trail(cx+aisles[0],marketEnd,cx+aisles[aisles.length-1],marketEnd,1);
-        int slots=grand?4:2, id=0;
-        for(int offset:aisles) {
-            int face=offset<0?1:-1;
-            int x=cx+offset-4*face;
+        // Face the two rows onto one walk: a shopper can turn around to see the
+        // opposite counter. The grand fair retains sixteen full-size stalls.
+        int lane=grand?15:8;
+        for(int side:new int[]{-1,1})trail(cx+side*lane,7,cx+side*lane,marketEnd,1);
+        trail(cx-lane,7,cx+lane,7,1);
+        trail(cx-lane,marketEnd,cx+lane,marketEnd,1);
+        int[] rows=grand?new int[]{-19,-11,11,19}:new int[]{-12,12};
+        int slots=grand?4:2;
+        for(int row=0;row<rows.length;row++) {
+            int face=(row%2==0)?1:-1, x=cx+rows[row];
             for(int i=0;i<slots;i++) {
-                int z=grand?11+(marketEnd-15)*i/(slots-1):10+(marketEnd-13)*i;
-                stall(x,z,face,id++);
-                p(cx+offset,0,z,LIGHT);
+                int z=grand?10+6*i:10+(marketEnd-13)*i;
+                stall(x,z,face,row*slots+i);
+                p(x+4*face,0,z,LIGHT);
             }
         }
+        // Lighting is over the boulevard; the counter walks keep full headroom.
+        if(grand){festoon(17);festoon(29);}else festoon(15);
+        for(int side:new int[]{-1,1})nutcracker(cx+side*4,13);
+    }
+    private void festoon(int z){
+        for(int side:new int[]{-1,1}){
+            int x=cx+side*5;
+            p(x,0,z,"chiseled_stone_bricks");
+            box(x,1,z,x,5,z,"stripped_spruce_log");
+            p(x,6,z,"spruce_leaves[persistent=true]");
+            p(x,7,z,"red_wool");
+        }
+        // A timber beam joins the posts; a garland sags below it, with
+        // a gilt clasp and a working hanging lantern above the centre aisle.
+        box(cx-5,6,z,cx+5,6,z,"stripped_spruce_log[axis=x]");
+        for(int dx=-4;dx<=4;dx++){
+            int y=Math.abs(dx)>=3?6:5;
+            p(cx+dx,y,z-1,dx==0?GOLD:Math.abs(dx)==2?"red_wool":"spruce_leaves[persistent=true]");
+        }
+        p(cx,5,z,"shroomlight");
+        p(cx,4,z,"lantern[hanging=true]");
+    }
+    private void nutcracker(int x,int z){
+        // A pair of red-coated toy soldiers flank the main avenue, behind its kerb.
+        p(x,0,z,"chiseled_stone_bricks");
+        p(x,1,z,"polished_blackstone_bricks");
+        p(x,2,z,"red_concrete");
+        p(x,3,z,"red_concrete");
+        p(x,3,z-1,"polished_blackstone_button[face=wall,facing=north]");
+        for(int dx:new int[]{-1,1}){
+            p(x+dx,2,z,"white_wool");p(x+dx,3,z,"yellow_wool");
+        }
+        p(x,4,z,"smooth_sandstone");
+        p(x,4,z-1,"birch_button[face=wall,facing=north]");
+        p(x,5,z,"black_concrete");
+        p(x,6,z,"yellow_carpet");
     }
     private void stall(int x,int z,int face,int id) {
         String cloth=(id%2==0?"red":"green")+"_wool";
@@ -139,13 +187,29 @@ final class WinterVillage {
         }
         box(x,5,z-2,x,5,z+2,SNOW);
         p(x+3*face,3,z,"lantern[hanging=true]");
-        for(int dz:new int[]{-2,2})p(x+3*face,3,z,"spruce_leaves[persistent=true]");
+        for(int dz:new int[]{-2,2})p(x+3*face,3,z+dz,"spruce_leaves[persistent=true]");
         String[] displays={"cake","red_candle[candles=3,lit=true]","flowering_azalea","gold_block",
             "jack_o_lantern[facing=north]","honeycomb_block","bookshelf","light_blue_stained_glass"};
         p(x+2*face,2,z-1,displays[id%displays.length]);
         p(x+2*face,2,z+1,id%2==0?"white_candle[candles=2,lit=true]":"yellow_candle[candles=2,lit=true]");
         p(x,1,z,(id<8?"quartz_block":"hay_block"));
         p(x-face,1,z-1,"spruce_stairs[facing="+(face>0?"west":"east")+"]");
+        // Crown each striped canopy with a berry-trimmed shop crest. The
+        // side opening and existing counters, merchandise and stools stay intact.
+        int front=x+2*face;
+        p(front,5,z-1,"spruce_leaves[persistent=true]");
+        p(front,5,z,"smooth_quartz");
+        p(front,5,z+1,"spruce_leaves[persistent=true]");
+        Vendor vendor=VENDORS[id%VENDORS.length];
+        p(front,6,z,vendor.sign());
+        p(front,7,z,"white_carpet");
+        // Lit shop windows and a second display distinguish bakeries, candle
+        // makers, florists and jewellers without entities or block inventories.
+        p(x-2*face,3,z,"orange_stained_glass");
+        for(int dz:new int[]{-1,1})p(x-2*face,3,z+dz,"spruce_planks");
+        p(x-face,1,z+1,vendor.worktop());
+        p(x-face,2,z+1,vendor.stock());
+
     }
     private void festivities(int radius) {
         for(int side:new int[]{-1,1}){

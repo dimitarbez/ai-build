@@ -28,7 +28,7 @@ final class BuildHelp {
             case "replace"->!replace?denied():List.of(
                 new Hint("Replace within a volume","The front is where you stand. Your foundation is one block below your feet. Ordinary blocks and interior gaps can be cleared; containers and liquids are protected.","/aibuild replace Tuscan house 17x15x12"),
                 new Hint("Review first","Read the preview, step outside the area, and confirm within 60 seconds. Nothing is changed until you confirm.","/aibuild confirm"),
-                new Hint("Volume cap","Replace checks at most 100,000 cells, including gaps. Use normal mode in a fresh area for the full Christmas village.",""));
+                new Hint("Volume cap","Replace checks at most 100,000 cells. Christmas villages use a targeted check: ground, two blocks of walking space, and the structures.",""));
             case "help",""->{
                 var out=new ArrayList<>(List.of(
                     new Hint("Presets","See the village, house, fort and tower, with commands you can edit before running.","/aibuild help presets"),

@@ -43,7 +43,7 @@ In-game help covers siting, presets, AI and replacement. On clients that support
 
 ## Install & configure
 
-1. Build with the Gradle wrapper: `./gradlew clean test shadowJar`. The artifact is `build/libs/ai-build-3.0.7.jar`. Plugin sources target Java 17 and Paper API 1.20.1; the WSL game smoke target is **Paper 1.21.11 on Java 21**. Use the Java version required by your Paper runtime.
+1. Build with the Gradle wrapper: `./gradlew clean test shadowJar`. The artifact is `build/libs/ai-build-3.0.8.jar`. Plugin sources target Java 17 and Paper API 1.20.1; the WSL game smoke target is **Paper 1.21.11 on Java 21**. Use the Java version required by your Paper runtime.
 2. Back up your server, place a **single** AI Build JAR in `plugins/`, then restart normally.
 3. Optionally set `OPENAI_API_KEY` in the server environment or configure `openai.api_key` and `openai.model`. Recognized designs need neither. Do not put real keys in a repository.
 4. Default limits: global 32 operations/tick, 12 placements per job/tick, 1,500 μs soft budget, two simultaneous jobs, eight player undo histories, 15-second build cooldown. Configure under `architect.*` and `build.*` in the shipped config. For an existing installation, old v2 model phases, material list and adaptive batch settings no longer govern the v3 compiler: the curated palettes and scheduler above replace them.
@@ -60,7 +60,7 @@ Use `/aibuild replace small alpine fort 21x19x12`. The front edge starts at your
 Try `/aibuild replace Tuscan house 17x15x12 with a garden` for warm plaster, a clay-colored floor, brick roof, and a furnished sitting nook, kitchen, dining corner, and sleeping alcove.
 
 ### Large builds
-Forts and houses can reach 101 × 101 × 48 blocks; watchtowers can reach 33 × 33 × 48. Large builds need loaded chunks and a clear site. Full-volume `replace` is capped separately at 100,000 site cells (width × depth × height) even if the blueprint itself is sparse. Use the normal command on a larger clear site. Large jobs place blocks progressively and can take several minutes.
+Forts and houses can reach 101 × 101 × 48 blocks; watchtowers can reach 33 × 33 × 48. Large builds need loaded chunks and a clear site. Full-volume replacement is capped at 100,000 site cells, even if a blueprint is sparse. The Christmas village instead uses targeted replacement. Use the normal command on a larger clear site. Large jobs place blocks progressively and can take several minutes.
 
 ### Christmas village
-Run `/aibuild Christmas village 101x101x48` on a flat, clear site to build a decorated central spruce, gift displays and candy canes, red-and-green market stalls, furnished igloos, and an ice rink set into a continuous snowy base. Stand facing the intended entrance and keep nearby chunks loaded. The regular command is air-only; the full-size village exceeds the dense `replace` limit. Use `/aibuild status`, `/aibuild cancel` or `/aibuild undo` as needed. A compact plan starts at 53×53×25. No API key is needed.
+Run `/aibuild Christmas village 101x101x48` on a flat, clear site to build a decorated central spruce, gift displays and candy canes, red-and-green market stalls, furnished igloos, and an ice rink set into a continuous snowy base. Stand facing the intended entrance and keep nearby chunks loaded. The regular command is air-only. Use `/aibuild replace Christmas village 101x101x48` to preview replacing the snowy ground, two blocks of walking space above it, and the planned structures. Other space stays untouched; the full bounding box is not cleared. Use `/aibuild status`, `/aibuild cancel` or `/aibuild undo` as needed. A compact plan starts at 53×53×25. No API key is needed.
