@@ -5,7 +5,7 @@ import java.util.*;
 class ArchitectTest {
     Design parse(String s){return Design.parse(s,null,null,null);}
     @Test void naturalBriefAndSize(){var d=parse("build a small alpine fort 21 x 19 x 12 with a garden");assertEquals(Design.Kind.FORT,d.kind());assertEquals(Design.Style.ALPINE,d.style());assertEquals(19,d.depth());assertTrue(d.garden());}
-    @Test void rejectBadDimensionsAndUnknowns(){for(String s:List.of("ship","fort 21x19","fort 80x80x12","fort -21x19x12","fort 0x19x12","fort 21.5x19x12","fort 21x19x12x13","tower 11x11x10","cottage 9x9x7")) assertThrows(IllegalArgumentException.class,()->parse(s),s);}
+    @Test void rejectBadDimensionsAndUnknowns(){for(String s:List.of("ship","fort 21x19","fort 102x80x12","fort -21x19x12","fort 0x19x12","fort 21.5x19x12","fort 21x19x12x13","tower 11x11x10","cottage 9x9x7")) assertThrows(IllegalArgumentException.class,()->parse(s),s);}
     @Test void allLimitsAndPalettes(){for(var k:Design.Kind.values())for(var t:Design.Style.values())for(boolean big:new boolean[]{false,true})for(boolean g:new boolean[]{false,true}){
         int width=k==Design.Kind.FORT?(big?31:17):k==Design.Kind.WATCHTOWER?(big?17:9):(big?31:9);
         int h=k==Design.Kind.FORT?(big?24:10):k==Design.Kind.COTTAGE?(big?18:8):(big?24:11);
@@ -39,5 +39,17 @@ class ArchitectTest {
         assertEquals("lantern[hanging=true]",b.at(8,6,3));
         assertTrue(b.cells().stream().anyMatch(c->c.data().startsWith("brick_stairs")));
         assertTrue(b.cells().stream().anyMatch(c->c.data().contains("pressure_plate")));
+    }
+    @Test void fullSizeBlueprintsRespectBoundsAndWorkBudget(){
+        for(String prompt:List.of("alpine fort 101x101x48","Tuscan house 101x101x48","watchtower 33x33x48")){
+            var design=parse(prompt);
+            var cells=Blueprint.compile(design).cells();
+            assertTrue(cells.size()>14000 || design.kind()==Design.Kind.WATCHTOWER);
+            assertTrue(cells.size()<=60000);
+            assertEquals(47,cells.get(cells.size()-1).y());
+            assertTrue(cells.stream().allMatch(c->c.x()>=0 && c.x()<design.width() && c.z()>=0 && c.z()<design.depth()));
+        }
+        for(String invalid:List.of("fort 102x101x48","house 101x101x49","watchtower 34x33x48"))
+            assertThrows(IllegalArgumentException.class,()->parse(invalid));
     }
 }

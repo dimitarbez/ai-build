@@ -10,7 +10,7 @@ public record Design(Kind kind, Style style, int width, int depth, int height, b
     public Design {
         if(kind==null || style==null) throw new IllegalArgumentException("Choose a family and a style.");
         int mw=kind==Kind.FORT?17:9, md=kind==Kind.FORT?17:9, mh=kind==Kind.FORT?10:kind==Kind.COTTAGE?8:11;
-        int maxw=kind==Kind.WATCHTOWER?17:31, maxd=kind==Kind.WATCHTOWER?17:31, maxh=kind==Kind.COTTAGE?18:24;
+        int maxw=kind==Kind.WATCHTOWER?33:101, maxd=maxw, maxh=48;
         if(width<mw||width>maxw||depth<md||depth>maxd||height<mh||height>maxh)
             throw new IllegalArgumentException(kind+" needs width "+mw+"–"+maxw+", depth "+md+"–"+maxd+", height "+mh+"–"+maxh+" (W x D x H).");
     }

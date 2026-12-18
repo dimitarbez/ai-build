@@ -51,3 +51,6 @@ Recognized requests are interpreted locally without an API key or network call. 
 Use `/aibuild replace small alpine fort 21x19x12`. The front edge starts at your position and the foundation starts one block below your feet. Review the area and changed-block count, step outside, and run `/aibuild confirm` within 60 seconds. This replaces ordinary existing blocks, including planks, and clears gaps in the bounded volume. Containers and other block entities, liquids, and world boundaries stop the preview. The normal command remains air-only. Use `/aibuild undo` before another build or server restart to restore original blocks.
 
 Try `/aibuild replace Tuscan house 17x15x12 with a garden` for warm plaster, a clay-colored floor, brick roof, and a furnished sitting nook, kitchen, dining corner, and sleeping alcove.
+
+### Large builds
+Forts and houses can reach 101 × 101 × 48 blocks; watchtowers can reach 33 × 33 × 48. Large builds need loaded chunks and a clear site. Full-volume `replace` is capped separately at 100,000 site cells (width × depth × height) even if the blueprint itself is sparse. Use the normal command on a larger clear site. Large jobs place blocks progressively and can take several minutes.

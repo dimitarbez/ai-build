@@ -19,9 +19,13 @@ final class PlacementPolicy {
     static boolean canPlace(Material material, boolean replace) {
         return material.isAir() || (replace && !PROTECTED.contains(material));
     }
+    static final int MAX_REPLACE_VOLUME=100_000;
     static List<Blueprint.Cell> volume(Design d,List<Blueprint.Cell> blueprint) {
         int w=d.width(), h=d.height(), depth=d.depth();
-        var cells=new Blueprint.Cell[w*h*depth];
+        int size=w*h*depth;
+        if(size>MAX_REPLACE_VOLUME)throw new IllegalArgumentException(
+            "Replace can check up to 100,000 blocks of volume; this is "+size+". Use a smaller footprint or build in a clear area without replace.");
+        var cells=new Blueprint.Cell[size];
         for(var c:blueprint)cells[(c.y()*depth+c.z())*w+c.x()]=c;
         var out=new ArrayList<Blueprint.Cell>(cells.length);
         for(int y=0;y<h;y++)for(int z=0;z<depth;z++)for(int x=0;x<w;x++){

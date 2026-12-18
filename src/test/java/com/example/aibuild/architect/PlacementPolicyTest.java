@@ -31,4 +31,10 @@ class PlacementPolicyTest {
         assertTrue(all.containsAll(blueprint));
         assertEquals(11,all.get(all.size()-1).y());
     }
+    @Test void allowsWiderReplacementButRefusesLargeBulkClears(){
+        var d=Design.parse("fort 41x41x24",null,null,null);
+        assertEquals(41*41*24,PlacementPolicy.volume(d,Blueprint.compile(d).cells()).size());
+        var big=Design.parse("fort 101x101x48",null,null,null);
+        assertThrows(IllegalArgumentException.class,()->PlacementPolicy.volume(big,Blueprint.compile(big).cells()));
+    }
 }

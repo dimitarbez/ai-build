@@ -24,7 +24,7 @@ public final class Blueprint {
     public static Blueprint compile(Design d){
         Blueprint b=new Blueprint(d);
         switch(d.kind()){case FORT->b.fort();case COTTAGE->b.cottage();case WATCHTOWER->b.lookout();}
-        if(b.cells.size()>14000 || b.cells.isEmpty() || b.cells.lastEntry().getValue().y()!=b.h-1)throw new IllegalArgumentException("Blueprint failed geometry validation.");
+        if(b.cells.size()>60000 || b.cells.isEmpty() || b.cells.lastEntry().getValue().y()!=b.h-1)throw new IllegalArgumentException("Blueprint failed geometry validation.");
         return b;
     }
     public List<Cell> cells(){return List.copyOf(cells.values());}

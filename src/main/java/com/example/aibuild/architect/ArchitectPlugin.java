@@ -103,7 +103,7 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
                     catch(Exception ex){if(!recognized)throw new IllegalArgumentException("AI could not map that brief. Try a fort, cottage or watchtower.");d=Design.parse(brief,null,null,null);note="AI unavailable; using the recognized local design. ";}
                 }else d=Design.parse(brief,null,null,null);
                 List<Blueprint.Cell> blueprint=Blueprint.compile(d).cells();List<Blueprint.Cell> cells=replace?PlacementPolicy.volume(d,blueprint):blueprint;Design chosen=d;String intro=note;
-                deliver(()->{if(jobs.get(id)!=j)return;j.design=chosen;j.cells=cells;j.phase=Phase.CHECK;var online=Bukkit.getPlayer(id);if(online!=null)online.sendMessage(intro+"Blueprint: "+chosen.label()+" (width × depth × height); "+cells.size()+" blocks. Checking the site.");progress(j);});
+                deliver(()->{if(jobs.get(id)!=j)return;j.design=chosen;j.cells=cells;j.phase=Phase.CHECK;var online=Bukkit.getPlayer(id);if(online!=null)online.sendMessage(intro+"Blueprint: "+chosen.label()+" (width × depth × height); "+blueprint.size()+" planned blocks"+(replace?", "+cells.size()+" site cells":"")+". Checking the site.");progress(j);});
             }catch(Exception ex){String msg=ex instanceof IllegalArgumentException?ex.getMessage():"Could not draft this structure.";deliver(()->{if(jobs.get(id)==j)stop(j,msg,false);});}
         });return true;
     }
