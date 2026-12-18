@@ -54,3 +54,6 @@ Try `/aibuild replace Tuscan house 17x15x12 with a garden` for warm plaster, a c
 
 ### Large builds
 Forts and houses can reach 101 × 101 × 48 blocks; watchtowers can reach 33 × 33 × 48. Large builds need loaded chunks and a clear site. Full-volume `replace` is capped separately at 100,000 site cells (width × depth × height) even if the blueprint itself is sparse. Use the normal command on a larger clear site. Large jobs place blocks progressively and can take several minutes.
+
+### Christmas village
+Run `/aibuild Christmas village 101x101x48` on a flat, clear site to build a decorated central spruce, market stalls, walk-in furnished igloos and an ice rink. Stand facing the intended entrance and keep nearby chunks loaded. The regular command is air-only; a large sparse village exceeds the dense `replace` limit. Use `/aibuild status`, `/aibuild cancel` or `/aibuild undo` as needed. A compact plan starts at 53×53×25. No API key is needed.

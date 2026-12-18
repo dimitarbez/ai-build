@@ -78,7 +78,7 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
             if(!r.world().equals(p.getWorld().getUID())){p.sendMessage("Return to the build world to undo.");return true;}
             Job j=newJob(p,false);j.changes.addAll(r.changes());j.phase=Phase.UNDO;j.index=j.changes.size()-1;history.remove(id);progress(j);return true;
         }
-        if(prompt.isBlank()||prompt.equalsIgnoreCase("help")){p.sendMessage("/aibuild small alpine fort 21x19x12 (width x depth x height). Families: fort, cottage, watchtower. Styles: medieval, alpine, desert. Add garden or use imagine <brief>. Use /aibuild replace <brief> to preview replacing the full volume. /aibuild confirm | status | cancel | undo");return true;}
+        if(prompt.isBlank()||prompt.equalsIgnoreCase("help")){p.sendMessage("/aibuild small alpine fort 21x19x12 (width x depth x height). Families: fort, cottage, watchtower, Christmas village. Styles: medieval, alpine, desert, Tuscan. Add garden or use imagine <brief>. Use /aibuild replace <brief> to preview replacing the full volume. /aibuild confirm | status | cancel | undo");return true;}
         if(prompt.length()>400){p.sendMessage("Keep the brief under 400 characters.");return true;}
         if(System.currentTimeMillis()-last.getOrDefault(id,0L)<cooldown*1000L){p.sendMessage("Please wait for the build cooldown.");return true;}
         boolean replace=PlacementPolicy.isReplacement(prompt);
@@ -88,7 +88,7 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
         boolean ai=request.toLowerCase(Locale.ROOT).startsWith("imagine ");
         String brief=ai?request.substring(8).trim():request;
         boolean recognized=Design.family(brief.toLowerCase(Locale.ROOT))!=null;
-        if(!recognized&&!planner.configured()){p.sendMessage("No local match. Try fort, cottage or watchtower. AI interpretation is not configured.");return true;}
+        if(!recognized&&!planner.configured()){p.sendMessage("No local match. Try a fort, cottage, watchtower or Christmas village. AI interpretation is not configured.");return true;}
         boolean remote=(ai||!recognized)&&planner.configured();
         Job j=newJob(p,replace);last.put(id,System.currentTimeMillis());
         String stage=remote?"Interpreting brief (AI); no blocks placed":"Drafting local architecture; no blocks placed";
@@ -100,7 +100,7 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
                 if(remote){
                     try{d=planner.plan(brief);}
                     catch(InterruptedException ex){Thread.currentThread().interrupt();return;}
-                    catch(Exception ex){if(!recognized)throw new IllegalArgumentException("AI could not map that brief. Try a fort, cottage or watchtower.");d=Design.parse(brief,null,null,null);note="AI unavailable; using the recognized local design. ";}
+                    catch(Exception ex){if(!recognized)throw new IllegalArgumentException("AI could not map that brief. Try a fort, cottage, watchtower or Christmas village.");d=Design.parse(brief,null,null,null);note="AI unavailable; using the recognized local design. ";}
                 }else d=Design.parse(brief,null,null,null);
                 List<Blueprint.Cell> blueprint=Blueprint.compile(d).cells();List<Blueprint.Cell> cells=replace?PlacementPolicy.volume(d,blueprint):blueprint;Design chosen=d;String intro=note;
                 deliver(()->{if(jobs.get(id)!=j)return;j.design=chosen;j.cells=cells;j.phase=Phase.CHECK;var online=Bukkit.getPlayer(id);if(online!=null)online.sendMessage(intro+"Blueprint: "+chosen.label()+" (width × depth × height); "+blueprint.size()+" planned blocks"+(replace?", "+cells.size()+" site cells":"")+". Checking the site.");progress(j);});

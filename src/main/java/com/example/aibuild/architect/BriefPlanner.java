@@ -14,10 +14,10 @@ public final class BriefPlanner {
         if(!configured())throw new IllegalStateException("AI interpretation is not configured.");
         var gson=new Gson();
         var schema=Map.of("type","object","required",List.of("family","style","garden"),"additionalProperties",false,"properties",Map.of(
-          "family",Map.of("type","string","enum",List.of("FORT","COTTAGE","WATCHTOWER","UNSUPPORTED")),
-          "style",Map.of("type","string","enum",List.of("MEDIEVAL","ALPINE","DESERT")),
+          "family",Map.of("type","string","enum",List.of("FORT","COTTAGE","WATCHTOWER","WINTER_VILLAGE","UNSUPPORTED")),
+          "style",Map.of("type","string","enum",List.of("MEDIEVAL","ALPINE","DESERT","TUSCAN")),
           "garden",Map.of("type","boolean")));
-        var payload=Map.of("model",model,"instructions","Classify this Minecraft architectural brief. Reject projects outside these three building families. Select the closest requested palette; default MEDIEVAL; garden only if requested. No coordinates.","input",prompt,"max_output_tokens",160,"text",Map.of("format",Map.of("type","json_schema","name","brief","strict",true,"schema",schema)));
+        var payload=Map.of("model",model,"instructions","Classify this Minecraft architectural brief. Reject projects outside the supported building families. Select the closest requested palette; default MEDIEVAL; garden only if requested. No coordinates.","input",prompt,"max_output_tokens",160,"text",Map.of("format",Map.of("type","json_schema","name","brief","strict",true,"schema",schema)));
         var request=HttpRequest.newBuilder(URI.create("https://api.openai.com/v1/responses")).timeout(Duration.ofSeconds(8)).header("Authorization","Bearer "+key).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(gson.toJson(payload))).build();
         var response=http.send(request,HttpResponse.BodyHandlers.ofString());
         if(response.statusCode()!=200||response.body().length()>64000)throw new IllegalStateException("AI interpretation unavailable.");
@@ -34,7 +34,7 @@ public final class BriefPlanner {
         var b=JsonParser.parseString(json).getAsJsonObject();
         if(!b.keySet().equals(Set.of("family","style","garden"))||!b.get("garden").getAsJsonPrimitive().isBoolean())throw new IllegalArgumentException("Invalid architectural brief.");
         String f=b.get("family").getAsString();
-        if(f.equals("UNSUPPORTED"))throw new IllegalArgumentException("That design is outside the current fort, cottage and watchtower families.");
+        if(f.equals("UNSUPPORTED"))throw new IllegalArgumentException("That design is outside the current fort, cottage, watchtower and Christmas village families.");
         return Design.parse(prompt,Design.Kind.valueOf(f),Design.Style.valueOf(b.get("style").getAsString()),b.get("garden").getAsBoolean());
     }
 }

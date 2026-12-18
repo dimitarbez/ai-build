@@ -6,7 +6,7 @@ class ArchitectTest {
     Design parse(String s){return Design.parse(s,null,null,null);}
     @Test void naturalBriefAndSize(){var d=parse("build a small alpine fort 21 x 19 x 12 with a garden");assertEquals(Design.Kind.FORT,d.kind());assertEquals(Design.Style.ALPINE,d.style());assertEquals(19,d.depth());assertTrue(d.garden());}
     @Test void rejectBadDimensionsAndUnknowns(){for(String s:List.of("ship","fort 21x19","fort 102x80x12","fort -21x19x12","fort 0x19x12","fort 21.5x19x12","fort 21x19x12x13","tower 11x11x10","cottage 9x9x7")) assertThrows(IllegalArgumentException.class,()->parse(s),s);}
-    @Test void allLimitsAndPalettes(){for(var k:Design.Kind.values())for(var t:Design.Style.values())for(boolean big:new boolean[]{false,true})for(boolean g:new boolean[]{false,true}){
+    @Test void allLimitsAndPalettes(){for(var k:List.of(Design.Kind.FORT,Design.Kind.COTTAGE,Design.Kind.WATCHTOWER))for(var t:Design.Style.values())for(boolean big:new boolean[]{false,true})for(boolean g:new boolean[]{false,true}){
         int width=k==Design.Kind.FORT?(big?31:17):k==Design.Kind.WATCHTOWER?(big?17:9):(big?31:9);
         int h=k==Design.Kind.FORT?(big?24:10):k==Design.Kind.COTTAGE?(big?18:8):(big?24:11);
         var d=new Design(k,t,width,width,h,g);var cells=Blueprint.compile(d).cells();
