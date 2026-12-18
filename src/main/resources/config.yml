@@ -1,7 +1,8 @@
-# Optional. Normal fort, cottage and watchtower commands work entirely offline.
+# Optional. Preset builds work entirely offline.
 openai:
   api_key: "" # Prefer OPENAI_API_KEY; never put keys in source control.
-  model: "gpt-4o-mini"
+  model: "gpt-4o-mini" # Brief interpretation for imagine.
+  freeform_model: "gpt-4o-mini" # Model for /aibuild ai; requires structured output support.
 build:
   cooldown_seconds: 15
   forward_offset_blocks: 3

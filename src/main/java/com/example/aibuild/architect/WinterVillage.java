@@ -24,10 +24,8 @@ final class WinterVillage {
         else box(x1-r,0,Math.min(z1,z2),x1+r,0,Math.max(z1,z2),PATH);
     }
     private void build() {
-        // Irregular snow apron cells at the edges, leaving the underlying terrain elsewhere intact.
-        for(int x=1;x<w-1;x++) for(int z=1;z<dep-1;z++) {
-            if ((x<5 || x>=w-5 || z<5 || z>=dep-5) && ((x*17+z*31)%11)<7) p(x,0,z,SNOW);
-        }
+        // A continuous snowy base; paths, buildings and ice are inlaid into this same level.
+        box(0,0,0,w-1,0,dep-1,SNOW);
         trail(cx,0,cx,cz-6,2);
         trail(cx,cz+6,cx,rinkZ,2);
         int radius=grand?14:10;
@@ -44,6 +42,7 @@ final class WinterVillage {
         market();
         rink();
         homes();
+        festivities(radius);
     }
     private void arch() {
         int z=3;
@@ -62,6 +61,14 @@ final class WinterVillage {
         box(cx-2,8,z,cx+2,8,z,"spruce_leaves[persistent=true]");
         p(cx,9,z,GOLD);
         p(cx,6,z-1,LIGHT);
+        // Evergreen wreath on the front of the arch with a red bow and golden centre.
+        for(int dx=-2;dx<=2;dx++)for(int y=6;y<=10;y++){
+            int q=dx*dx+(y-8)*(y-8);
+            if(q>=3&&q<=5)p(cx+dx,y,z-1,"spruce_leaves[persistent=true]");
+        }
+        p(cx,6,z-1,"red_wool");
+        p(cx,8,z-1,"gold_block");
+        p(cx,9,z-1,"spruce_leaves[persistent=true]");
     }
     private void tree() {
         int top=h-5, base=3, foliage=Math.min(grand?12:8,Math.max(6,(h-10)/3));
@@ -81,8 +88,9 @@ final class WinterVillage {
                 boolean surface=k>=(r-1)*(r-1);
                 if(!surface && r>4 && k<(r-2)*(r-2)) continue;
                 String block="spruce_leaves[persistent=true]";
-                if(surface && hash<8) block=LIGHT;
-                else if(surface && hash<23) block=COLORS[hash%COLORS.length]+"_wool";
+                if(surface && Math.floorMod(y+Math.floorMod(x-z,8),6)==0) block=(hash%4==0)?LIGHT:"yellow_wool";
+                else if(surface && hash<9) block=LIGHT;
+                else if(surface && hash<27) block=COLORS[hash%COLORS.length]+"_wool";
                 p(cx+x,y,cz+z,block);
             }
         }
@@ -120,7 +128,7 @@ final class WinterVillage {
         }
     }
     private void stall(int x,int z,int face,int id) {
-        String cloth=COLORS[id%COLORS.length]+"_wool";
+        String cloth=(id%2==0?"red":"green")+"_wool";
         box(x-2,0,z-2,x+2,0,z+2,PLANK);
         for(int dx:new int[]{-2,2}) for(int dz:new int[]{-2,2}) box(x+dx,1,z+dz,x+dx,3,z+dz,LOG);
         for(int dz=-2;dz<=2;dz++) {
@@ -130,8 +138,50 @@ final class WinterVillage {
             for(int dx=-3;dx<=3;dx++) p(x+dx,4,z+dz,(dz+id)%2==0?cloth:"white_wool");
         }
         box(x,5,z-2,x,5,z+2,SNOW);
-        p(x+3*face,3,z,LIGHT);
+        p(x+3*face,3,z,"lantern[hanging=true]");
+        for(int dz:new int[]{-2,2})p(x+3*face,3,z,"spruce_leaves[persistent=true]");
+        String[] displays={"cake","red_candle[candles=3,lit=true]","flowering_azalea","gold_block",
+            "jack_o_lantern[facing=north]","honeycomb_block","bookshelf","light_blue_stained_glass"};
+        p(x+2*face,2,z-1,displays[id%displays.length]);
+        p(x+2*face,2,z+1,id%2==0?"white_candle[candles=2,lit=true]":"yellow_candle[candles=2,lit=true]");
         p(x,1,z,(id<8?"quartz_block":"hay_block"));
+        p(x-face,1,z-1,"spruce_stairs[facing="+(face>0?"west":"east")+"]");
+    }
+    private void festivities(int radius) {
+        for(int side:new int[]{-1,1}){
+            candyCane(cx+side*8,5,side);
+            candyCane(cx+side*(radius+3),cz+4,side);
+            snowman(cx+side*(radius+4),cz-2);
+            snowman(cx+side*(grand?30:22),rinkZ+3);
+            int x=cx+side*(radius-4),z=cz+6;
+            gift(x,z,side,"red");
+            gift(x-side*2,z+2,side,"green");
+            gift(x+side,z-2,side,"blue");
+            // Seats at the plaza edge beside inset lights, not across the through route.
+            p(cx+side*(radius-2),1,cz+1,"spruce_stairs[facing="+(side>0?"west":"east")+"]");
+            p(cx+side*(radius-2),1,cz+2,"spruce_stairs[facing="+(side>0?"west":"east")+"]");
+            p(cx+side*(radius-2),0,cz+3,"shroomlight");
+        }
+    }
+    private void candyCane(int x,int z,int side) {
+        for(int y=1;y<=5;y++)p(x,y,z,y%2==1?"red_wool":"white_wool");
+        p(x-side,5,z,"white_wool");
+        p(x-side*2,5,z,"red_wool");
+        p(x-side*2,4,z,"white_wool");
+    }
+    private void snowman(int x,int z) {
+        p(x,1,z,SNOW);p(x,2,z,SNOW);
+        p(x,3,z,"carved_pumpkin[facing=north]");
+        p(x-1,2,z,"spruce_fence[east=true]");
+        p(x+1,2,z,"spruce_fence[west=true]");
+        p(x,2,z-1,"red_wool");
+        p(x,1,z-1,"black_carpet");
+    }
+    private void gift(int x,int z,int side,String wrap) {
+        p(x,1,z,wrap+"_concrete");
+        p(x+side,1,z,wrap+"_concrete");
+        p(x,2,z,"yellow_carpet");
+        p(x+side,2,z,"white_carpet");
     }
     private void rink() {
         int rx=grand?11:7, rz=grand?8:5;

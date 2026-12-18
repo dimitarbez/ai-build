@@ -20,7 +20,7 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
     private final LinkedHashMap<UUID,Job> jobs=new LinkedHashMap<>();
     private final LinkedHashMap<UUID,Record> history=new LinkedHashMap<>();
     private final Map<UUID,Long> last=new HashMap<>();
-    private ExecutorService pool; private BriefPlanner planner;
+    private ExecutorService pool; private BriefPlanner planner; private FreeformPlanner freeform;
     private int cap,perSlice,maxJobs,undoLimit,cooldown; private long budget;
     private int turn;
     enum Phase {PLANNING,CHECK,CONFIRM,BUILD,UNDO}
@@ -28,10 +28,10 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
     record Record(UUID world,List<Change> changes){}
     static final class Job {
         UUID id,world; int ax,ay,az,rotation,index,checked,placed,skipped,ticks; long worst; final int[] latency=new int[6]; Phase phase=Phase.PLANNING; BossBar bar;
-        Design design; List<Blueprint.Cell> cells; boolean replace; int overwritten,cleared; long confirmBy; final List<BlockData> checkedStates=new ArrayList<>(); final Map<String,BlockData> palette=new HashMap<>();
+        int width,height; String label; List<Blueprint.Cell> cells; boolean replace,freeform; int overwritten,cleared; long confirmBy; final List<BlockData> checkedStates=new ArrayList<>(); final Map<String,BlockData> palette=new HashMap<>();
         final List<Change> changes=new ArrayList<>(); Future<?> planning;
         int[] pos(Blueprint.Cell p){
-            int x=p.x()-design.width()/2, z=p.z();
+            int x=p.x()-width/2, z=p.z();
             return switch(rotation){case 1->new int[]{ax-z,ay+p.y(),az+x};case 2->new int[]{ax-x,ay+p.y(),az-z};case 3->new int[]{ax+z,ay+p.y(),az-x};default->new int[]{ax+x,ay+p.y(),az+z};};
         }
     }
@@ -46,6 +46,7 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
         String key=getConfig().getString("openai.api_key","");
         if(key.isBlank()||key.contains("PUT_YOUR")||key.contains("REPLACE")||key.length()<20)key=System.getenv("OPENAI_API_KEY");
         planner=new BriefPlanner(key,getConfig().getString("openai.model","gpt-4o-mini"));
+        freeform=new FreeformPlanner(key,getConfig().getString("openai.freeform_model","gpt-4o-mini"));
         pool=Executors.newFixedThreadPool(maxJobs);
         Objects.requireNonNull(getCommand("aibuild")).setExecutor(this);
         getServer().getPluginManager().registerEvents(this,this);
@@ -78,13 +79,41 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
             if(!r.world().equals(p.getWorld().getUID())){p.sendMessage("Return to the build world to undo.");return true;}
             Job j=newJob(p,false);j.changes.addAll(r.changes());j.phase=Phase.UNDO;j.index=j.changes.size()-1;history.remove(id);progress(j);return true;
         }
-        if(prompt.isBlank()||prompt.equalsIgnoreCase("help")){p.sendMessage("/aibuild small alpine fort 21x19x12 (width x depth x height). Families: fort, cottage, watchtower, Christmas village. Styles: medieval, alpine, desert, Tuscan. Add garden or use imagine <brief>. Use /aibuild replace <brief> to preview replacing the full volume. /aibuild confirm | status | cancel | undo");return true;}
+        if(prompt.isBlank()||prompt.equalsIgnoreCase("help")){p.sendMessage("/aibuild small alpine fort 21x19x12 (width x depth x height). Families: fort, cottage, watchtower, Christmas village. Styles: medieval, alpine, desert, Tuscan. Add garden or use imagine <brief>. /aibuild ai <brief> asks AI to design an original structure. Use /aibuild replace <brief> to preview replacing the full volume. /aibuild confirm | status | cancel | undo");return true;}
         if(prompt.length()>400){p.sendMessage("Keep the brief under 400 characters.");return true;}
         if(System.currentTimeMillis()-last.getOrDefault(id,0L)<cooldown*1000L){p.sendMessage("Please wait for the build cooldown.");return true;}
         boolean replace=PlacementPolicy.isReplacement(prompt);
         if(replace&&!p.hasPermission("aibuild.replace")){p.sendMessage("No permission to replace terrain.");return true;}
         String request=replace?prompt.substring(7).trim():prompt;
         if(request.isEmpty()){p.sendMessage("Usage: /aibuild replace <brief>");return true;}
+        String mode=request.toLowerCase(Locale.ROOT);
+        if(mode.equals("ai")||mode.startsWith("ai ")){
+            if(!p.hasPermission("aibuild.ai")){p.sendMessage("No permission to use paid AI mode.");return true;}
+            FreeformPlanner.Request requested;
+            try{requested=FreeformPlanner.Request.parse(request.substring(2).trim());}
+            catch(IllegalArgumentException ex){p.sendMessage(ex.getMessage());return true;}
+            if(!freeform.configured()){p.sendMessage("AI mode needs an OpenAI API key on the server. Preset builds still work offline.");return true;}
+            Job j=newJob(p,replace);
+            j.freeform=true;last.put(id,System.currentTimeMillis());
+            String stage="AI is designing your blueprint; no blocks placed";
+            j.bar.setTitle(stage);p.sendMessage(stage+". /aibuild cancel to stop.");
+            if(replace)p.sendMessage("Step outside the entrance area. The full volume will be checked before confirmation.");
+            j.planning=pool.submit(()->{
+                try{
+                    var dims=requested.dims();
+                    var blocks=freeform.plan(requested);
+                    var cells=replace?PlacementPolicy.volume(dims.width(),dims.depth(),dims.height(),blocks):blocks;
+                    deliver(()->ready(j,dims.width(),dims.height(),"AI design "+dims.label(),blocks.size(),cells,""));
+                }catch(InterruptedException|CancellationException ex){Thread.currentThread().interrupt();}
+                catch(Exception ex){
+                    String msg=ex instanceof IllegalArgumentException?ex.getMessage():
+                        ex instanceof TimeoutException?"AI design timed out. Try a simpler brief. No blocks changed.":
+                        "AI design request failed. Check the provider connection and try again. No blocks changed.";
+                    deliver(()->{if(jobs.get(id)==j)stop(j,msg,false);});
+                }
+            });
+            return true;
+        }
         boolean ai=request.toLowerCase(Locale.ROOT).startsWith("imagine ");
         String brief=ai?request.substring(8).trim():request;
         boolean recognized=Design.family(brief.toLowerCase(Locale.ROOT))!=null;
@@ -103,9 +132,16 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
                     catch(Exception ex){if(!recognized)throw new IllegalArgumentException("AI could not map that brief. Try a fort, cottage, watchtower or Christmas village.");d=Design.parse(brief,null,null,null);note="AI unavailable; using the recognized local design. ";}
                 }else d=Design.parse(brief,null,null,null);
                 List<Blueprint.Cell> blueprint=Blueprint.compile(d).cells();List<Blueprint.Cell> cells=replace?PlacementPolicy.volume(d,blueprint):blueprint;Design chosen=d;String intro=note;
-                deliver(()->{if(jobs.get(id)!=j)return;j.design=chosen;j.cells=cells;j.phase=Phase.CHECK;var online=Bukkit.getPlayer(id);if(online!=null)online.sendMessage(intro+"Blueprint: "+chosen.label()+" (width × depth × height); "+blueprint.size()+" planned blocks"+(replace?", "+cells.size()+" site cells":"")+". Checking the site.");progress(j);});
+                deliver(()->ready(j,chosen.width(),chosen.height(),chosen.label(),blueprint.size(),cells,intro));
             }catch(Exception ex){String msg=ex instanceof IllegalArgumentException?ex.getMessage():"Could not draft this structure.";deliver(()->{if(jobs.get(id)==j)stop(j,msg,false);});}
         });return true;
+    }
+    private void ready(Job j,int width,int height,String label,int planned,List<Blueprint.Cell> cells,String intro){
+        if(jobs.get(j.id)!=j)return;
+        j.width=width;j.height=height;j.label=label;j.cells=cells;j.phase=Phase.CHECK;
+        var online=Bukkit.getPlayer(j.id);
+        if(online!=null)online.sendMessage(intro+"Blueprint: "+label+" (width × depth × height); "+planned+" planned blocks"+(j.replace?", "+cells.size()+" site cells":"")+". Checking the site.");
+        progress(j);
     }
     private void deliver(Runnable r){if(isEnabled())try{getServer().getScheduler().runTask(this,r);}catch(org.bukkit.plugin.IllegalPluginAccessException ignored){}}
     private Job newJob(Player p,boolean replace){
@@ -122,7 +158,7 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
         for(int k=0;k<n&&ops<cap&&System.nanoTime()<end;k++){
             Job j=active.get((start+k)%n);Player p=Bukkit.getPlayer(j.id);World w=Bukkit.getWorld(j.world);
             if(jobs.get(j.id)!=j)continue;
-            if(p==null||w==null||p.getWorld()!=w||!p.hasPermission("aibuild.use")||(j.replace&&!p.hasPermission("aibuild.replace"))){stop(j,"Stopped: player, permission or world changed.",true);continue;}
+            if(p==null||w==null||p.getWorld()!=w||!p.hasPermission("aibuild.use")||(j.replace&&!p.hasPermission("aibuild.replace"))||(j.freeform&&!p.hasPermission("aibuild.ai"))){stop(j,"Stopped: player, permission or world changed.",true);continue;}
             if(j.phase==Phase.PLANNING)continue;
             if(j.phase==Phase.CONFIRM){if(System.nanoTime()>=j.confirmBy)stop(j,"Replacement preview expired; nothing changed.",false);continue;}
             long started=System.nanoTime();j.ticks++;
@@ -158,9 +194,9 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
                 if(j.replace){
                     int[] a=j.pos(j.cells.get(0)), b=j.pos(j.cells.get(j.cells.size()-1));
                     j.phase=Phase.CONFIRM;j.confirmBy=System.nanoTime()+TimeUnit.SECONDS.toNanos(60);progress(j);
-                    p.sendMessage("Replace "+j.design.label()+" at "+Arrays.toString(a)+" to "+Arrays.toString(b)+": "+j.overwritten+" blocks overwritten, "+j.cleared+" cleared. Step outside and type /aibuild confirm within 60 seconds. Nothing changed yet.");
+                    p.sendMessage("Replace "+j.label+" at "+Arrays.toString(a)+" to "+Arrays.toString(b)+": "+j.overwritten+" blocks overwritten, "+j.cleared+" cleared. Step outside and type /aibuild confirm within 60 seconds. Nothing changed yet.");
                 }else{j.phase=Phase.BUILD;progress(j);p.sendMessage("Site clear. Building bottom-up, one layer at a time.");}
-            }else stop(j,"Built "+j.design.label()+": "+j.placed+" blocks changed. /aibuild undo",true);
+            }else stop(j,"Built "+j.label+": "+j.placed+" blocks changed. /aibuild undo",true);
             return;
         }
         var cell=j.cells.get(idx);int[] q=j.pos(cell);int x=q[0],y=q[1],z=q[2];
@@ -185,7 +221,7 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
         }
         if(j.replace&&(old.equals(data)||(old.getMaterial().isAir()&&data.getMaterial().isAir()))){j.index++;return;}
         boolean replacing=!old.getMaterial().isAir();
-        if(j.replace&&data.getMaterial().isSolid()&&overlapsPlayer(b)){
+        if((j.replace||j.freeform)&&data.getMaterial().isSolid()&&overlapsPlayer(b)){
             stop(j,"A player is inside the build footprint. Step aside and use /aibuild undo before retrying.",true);return;
         }
         if(replacing){
@@ -220,7 +256,7 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
         String title;
         if(j.phase==Phase.UNDO){done=total-1-j.index;title="Undo: "+done+"/"+total;}
         else if(j.phase==Phase.CHECK){done=j.checked;title="Checking site: "+done+"/"+total+" · 0 placed";}
-        else {done=j.index;int layer=j.cells.get(Math.max(0,Math.min(j.index-1,total-1))).y()+1;title="Building layer "+layer+"/"+j.design.height()+" · "+done+"/"+total+" checked or applied";}
+        else {done=j.index;int layer=j.cells.get(Math.max(0,Math.min(j.index-1,total-1))).y()+1;title="Building layer "+layer+"/"+j.height+" · "+done+"/"+total+" checked or applied";}
         j.bar.setColor(j.phase==Phase.CHECK?BarColor.YELLOW:BarColor.GREEN);j.bar.setTitle(title);j.bar.setProgress(Math.min(1,Math.max(0,done/(double)Math.max(1,total))));
     }
     private void stop(Job j,String msg,boolean retain){

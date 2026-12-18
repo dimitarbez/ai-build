@@ -34,4 +34,16 @@ class WinterVillageTest {
         for(String motif:List.of("lantern","snow_block","packed_ice","red_wool","white_wool"))
             assertTrue(cells.stream().anyMatch(c->c.data().startsWith(motif)),motif);
     }
+    @Test void snowyBaseKeepsPathsAndRinkAndAddsFestiveDetails(){
+        var design=parse("Christmas village 101x101x48");
+        var plan=Blueprint.compile(design);
+        assertEquals(101*101,plan.cells().stream().filter(c->c.y()==0).count());
+        assertTrue(plan.cells().stream().filter(c->c.y()==0&&c.data().equals("snow_block")).count()>7_000);
+        assertEquals("polished_andesite",plan.at(50,0,0));
+        assertEquals("blue_ice",plan.at(50,0,88));
+        assertEquals("red_wool",plan.at(42,5,5));
+        assertTrue(plan.cells().stream().anyMatch(c->c.data().startsWith("carved_pumpkin")));
+        assertTrue(plan.cells().stream().anyMatch(c->c.data().contains("candles=2,lit=true")));
+        assertTrue(plan.cells().stream().anyMatch(c->c.data().equals("cake")));
+    }
 }

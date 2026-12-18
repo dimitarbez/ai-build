@@ -1,15 +1,18 @@
 name: AIBuild
-version: 3.0.5
+version: 3.0.6
 main: com.example.aibuild.architect.ArchitectPlugin
 api-version: '1.20'
 commands:
   aibuild:
     description: Draft and build a detailed, size-bounded structure on a clear site
-    usage: /aibuild <brief | replace brief | confirm | imagine brief | status | cancel | undo>
+    usage: /aibuild <brief | replace brief | confirm | imagine brief | ai brief | status | cancel | undo>
     permission: aibuild.use
 permissions:
   aibuild.use:
     default: op
   aibuild.replace:
     description: Allow explicit replacement of ordinary blocks within a confirmed build volume
+    default: op
+  aibuild.ai:
+    description: Allow freeform builds using the server’s paid OpenAI API account
     default: op

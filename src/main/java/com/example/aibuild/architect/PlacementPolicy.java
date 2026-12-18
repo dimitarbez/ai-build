@@ -21,7 +21,9 @@ final class PlacementPolicy {
     }
     static final int MAX_REPLACE_VOLUME=100_000;
     static List<Blueprint.Cell> volume(Design d,List<Blueprint.Cell> blueprint) {
-        int w=d.width(), h=d.height(), depth=d.depth();
+        return volume(d.width(),d.depth(),d.height(),blueprint);
+    }
+    static List<Blueprint.Cell> volume(int w,int depth,int h,List<Blueprint.Cell> blueprint) {
         int size=w*h*depth;
         if(size>MAX_REPLACE_VOLUME)throw new IllegalArgumentException(
             "Replace can check up to 100,000 blocks of volume; this is "+size+". Use a smaller footprint or build in a clear area without replace.");

@@ -1,6 +1,6 @@
 # AI Build · Architect
 
-A Paper plugin for watching a detailed, compact building rise in front of you. Describe the building and its bounding dimensions. The architect compiles the layout locally, checks the site, then places the **actual blocks from the ground up**. The boss bar shows what is happening. No clipboard paste, paid key or world-editing dependency is required.
+A Paper plugin for watching a detailed, compact building rise in front of you. Describe the building and its bounding dimensions. The architect compiles the layout locally, checks the site, then places the **actual blocks from the ground up**. The boss bar shows what is happening. Preset builds need no API key or world-editing dependency.
 
 ## Try it
 
@@ -21,9 +21,12 @@ Stand at floor level on a **clear, flat site**, facing into the build. You look 
 
 **Styles:** medieval stone/spruce, alpine dark oak/deepslate, desert sandstone/acacia. Specify the palette in your prompt, or request a garden. Explicit dimensions take precedence. An unknown concept does not silently become an unrelated building. This is a curated set of scalable architectures, not an unrestricted Minecraft artist. It does not grade hills or find a terrain-safe foundation for you. Flying players can build floating structures.
 
-## AI or offline?
+## Presets and freeform AI
 
-Recognized requests are interpreted locally without an API key or network call. If the optional OpenAI key is set, `/aibuild imagine <brief>` or an unrecognized request invokes **one** background Responses API request with a strict, small schema: family, style, garden. Model text cannot choose commands, coordinates, arbitrary materials or override the player's explicit dimensions. The server never sends player identity, world data or coordinates, only the brief text. A recognized brief can fall back to its local design on timeout; without a supported family a failed interpretation is reported. Architecture and block ordering are deterministic after the brief is selected.
+- **Presets:** ordinary recognized commands work offline. `/aibuild imagine <brief>` can use AI to classify a brief into an existing family; it does not invent the geometry.
+- **Freeform:** `/aibuild ai seaside lighthouse with a balcony and furnished keeper's room 19x19x24` asks the model for an original block blueprint. The server sends only the supplied brief and dimensions to OpenAI. Keep private details out of the prompt. A failed or rejected model request does not fall back to a template or place blocks.
+- Freeform supports W/D 5–41 and H 4–32, defaults to 21×21×16, and caps the result at 18,000 blocks. The model returns bounded cuboids using an allowlisted palette, not server commands; the plugin validates and orders the blocks before site checking and normal layer-by-layer placement. `/aibuild replace ai <brief>` additionally requires the usual full-volume confirmation.
+- Freeform requires `aibuild.ai` (operators by default) and a paid OpenAI API project key on the server; ChatGPT sign-in or subscription does not supply one. Prefer passing `OPENAI_API_KEY` via the local server environment. The installed `plugins/AIBuild/config.yml` also accepts `openai.api_key` if file permissions restrict it to the server owner. Never paste a real key into chat or commit it. `openai.freeform_model` selects a model with structured-output support. Restart after setting the key.
 
 ## Progress and safeguards
 
@@ -36,7 +39,7 @@ Recognized requests are interpreted locally without an API key or network call. 
 
 ## Install & configure
 
-1. Build with the Gradle wrapper: `./gradlew clean test shadowJar`. The artifact is `build/libs/ai-build-3.0.0.jar`. Plugin sources target Java 17 and Paper API 1.20.1; the local game smoke target is **Paper 26.1.2 on Java 25**. Use the Java version required by your Paper runtime.
+1. Build with the Gradle wrapper: `./gradlew clean test shadowJar`. The artifact is `build/libs/ai-build-3.0.6.jar`. Plugin sources target Java 17 and Paper API 1.20.1; the WSL game smoke target is **Paper 1.21.11 on Java 21**. Use the Java version required by your Paper runtime.
 2. Back up your server, place a **single** AI Build JAR in `plugins/`, then restart normally.
 3. Optionally set `OPENAI_API_KEY` in the server environment or configure `openai.api_key` and `openai.model`. Recognized designs need neither. Do not put real keys in a repository.
 4. Default limits: global 32 operations/tick, 12 placements per job/tick, 1,500 μs soft budget, two simultaneous jobs, eight player undo histories, 15-second build cooldown. Configure under `architect.*` and `build.*` in the shipped config. For an existing installation, old v2 model phases, material list and adaptive batch settings no longer govern the v3 compiler: the curated palettes and scheduler above replace them.
@@ -56,4 +59,4 @@ Try `/aibuild replace Tuscan house 17x15x12 with a garden` for warm plaster, a c
 Forts and houses can reach 101 × 101 × 48 blocks; watchtowers can reach 33 × 33 × 48. Large builds need loaded chunks and a clear site. Full-volume `replace` is capped separately at 100,000 site cells (width × depth × height) even if the blueprint itself is sparse. Use the normal command on a larger clear site. Large jobs place blocks progressively and can take several minutes.
 
 ### Christmas village
-Run `/aibuild Christmas village 101x101x48` on a flat, clear site to build a decorated central spruce, market stalls, walk-in furnished igloos and an ice rink. Stand facing the intended entrance and keep nearby chunks loaded. The regular command is air-only; a large sparse village exceeds the dense `replace` limit. Use `/aibuild status`, `/aibuild cancel` or `/aibuild undo` as needed. A compact plan starts at 53×53×25. No API key is needed.
+Run `/aibuild Christmas village 101x101x48` on a flat, clear site to build a decorated central spruce, gift displays and candy canes, red-and-green market stalls, furnished igloos, and an ice rink set into a continuous snowy base. Stand facing the intended entrance and keep nearby chunks loaded. The regular command is air-only; the full-size village exceeds the dense `replace` limit. Use `/aibuild status`, `/aibuild cancel` or `/aibuild undo` as needed. A compact plan starts at 53×53×25. No API key is needed.
