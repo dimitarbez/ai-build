@@ -16,11 +16,46 @@ class PlacementPolicyTest {
         assertFalse(PlacementPolicy.canPlace(Material.GRASS_BLOCK,false));
         assertFalse(PlacementPolicy.canPlace(Material.STONE,false));
     }
-    @Test void explicitModePermitsConstructionBlocksButNotWorldBoundaries() {
+    @Test void explicitModePermitsAllInBoundsTypes() {
         for (var terrain : new Material[]{Material.GRASS_BLOCK,Material.DIRT,Material.STONE,Material.SAND,Material.CAVE_AIR,Material.ACACIA_PLANKS,Material.STONE_BRICKS})
             assertTrue(PlacementPolicy.canPlace(terrain,true),terrain.name());
-        for (var preserved : new Material[]{Material.BEDROCK,Material.WATER,Material.LAVA,Material.END_PORTAL_FRAME})
-            assertFalse(PlacementPolicy.canPlace(preserved,true),preserved.name());
+        for (var preserved : new Material[]{Material.BEDROCK,Material.BARRIER,Material.END_GATEWAY,Material.END_PORTAL_FRAME})
+            assertTrue(PlacementPolicy.canPlace(preserved,true),preserved.name());
+    }
+    @Test void fluidsRequireExplicitReplacementAndDoNotDisableBoundaryProtection() {
+        for (var fluid : new Material[]{Material.WATER, Material.LAVA, Material.BUBBLE_COLUMN}) {
+            assertFalse(PlacementPolicy.canPlace(fluid,false));
+            assertTrue(PlacementPolicy.canPlace(fluid,true));
+        }
+    }
+    @Test void reactiveFluidsCanMoveButSolidChangesInvalidateTheCheckedSite() {
+        var water = state(Material.WATER, false);
+        var fallingWater = state(Material.WATER, false);
+        var lava = state(Material.LAVA, false);
+        var air = state(Material.AIR, false);
+        var dry = state(Material.OAK_STAIRS, false);
+        var wet = state(Material.OAK_STAIRS, true);
+        assertEquals(PlacementPolicy.Fluid.WATER, PlacementPolicy.fluid(water));
+        assertEquals(PlacementPolicy.Fluid.LAVA, PlacementPolicy.fluid(lava));
+        assertEquals(PlacementPolicy.Fluid.WATERLOGGED, PlacementPolicy.fluid(wet));
+        assertNull(PlacementPolicy.fluid(dry));
+        assertTrue(PlacementPolicy.matchesChecked(water, fallingWater));
+        assertTrue(PlacementPolicy.matchesChecked(air, water));
+        assertTrue(PlacementPolicy.matchesChecked(water, air));
+        assertTrue(PlacementPolicy.matchesChecked(lava, lava));
+        assertFalse(PlacementPolicy.matchesChecked(water, dry));
+        assertFalse(PlacementPolicy.matchesChecked(wet, dry));
+    }
+    private static org.bukkit.block.data.BlockData state(Material material, boolean wet) {
+        return (org.bukkit.block.data.BlockData) java.lang.reflect.Proxy.newProxyInstance(
+            PlacementPolicyTest.class.getClassLoader(), new Class<?>[]{org.bukkit.block.data.Waterlogged.class},
+            (obj, method, args) -> switch (method.getName()) {
+                case "getMaterial" -> material;
+                case "isWaterlogged" -> wet;
+                case "equals" -> obj == args[0];
+                case "toString" -> material.name();
+                default -> throw new UnsupportedOperationException(method.getName());
+            });
     }
     @Test void clearsGapsWithoutChangingBlueprintCellsOrGoingOutsideVolume() {
         var d=Design.parse("desert cottage 17x15x12",null,null,null);
@@ -31,24 +66,15 @@ class PlacementPolicyTest {
         assertTrue(all.containsAll(blueprint));
         assertEquals(11,all.get(all.size()-1).y());
     }
-    @Test void allowsWiderReplacementButRefusesLargeBulkClears(){
-        var d=Design.parse("fort 41x41x24",null,null,null);
-        assertEquals(41*41*24,PlacementPolicy.volume(d,Blueprint.compile(d).cells()).size());
-        var big=Design.parse("fort 101x101x48",null,null,null);
-        assertThrows(IllegalArgumentException.class,()->PlacementPolicy.volume(big,Blueprint.compile(big).cells()));
-    }
-    @Test void grandVillageReplacesGroundAndWalkingSpaceWithoutClearingEntireBox(){
-        var d=Design.parse("Christmas village 101x101x48",null,null,null);
+    @Test void largeReplacementChecksTheEntireBoxInBottomUpOrder() {
+        var d=Design.parse("Christmas village 100x100x48",null,null,null);
         var blueprint=Blueprint.compile(d).cells();
-        var footprint=PlacementPolicy.winterFootprint(d,blueprint);
-        assertTrue(footprint.size()<45_000, "enhanced showcase keeps a bounded sparse footprint");
-        assertTrue(footprint.containsAll(blueprint));
-        int entrance=d.width()/2;
-        assertTrue(footprint.contains(new Blueprint.Cell(entrance,0,0,"polished_andesite")));
-        assertTrue(footprint.contains(new Blueprint.Cell(entrance,1,0,"air")));
-        assertTrue(footprint.contains(new Blueprint.Cell(entrance,2,0,"air")));
-        assertFalse(footprint.stream().anyMatch(c->c.x()==entrance&&c.z()==0&&c.y()>2));
-        assertTrue(footprint.stream().anyMatch(c->c.y()==47&&c.data().equals("gold_block")));
-        for(int j=1;j<footprint.size();j++)assertTrue(footprint.get(j-1).y()<=footprint.get(j).y());
+        var volume=PlacementPolicy.volume(d,blueprint);
+        assertEquals(480_000,volume.size());
+        assertEquals(new Blueprint.Cell(0,0,0,blueprint.get(0).data()),volume.get(0));
+        assertEquals(new Blueprint.Cell(50,3,0,"air"),volume.get(30_050));
+        assertEquals(new Blueprint.Cell(99,47,99,"air"),volume.get(volume.size()-1));
+        for(var c:blueprint)assertEquals(c,volume.get((c.y()*100+c.z())*100+c.x()));
+        assertThrows(IllegalArgumentException.class,()->PlacementPolicy.volume(101,101,50,java.util.List.of()));
     }
 }

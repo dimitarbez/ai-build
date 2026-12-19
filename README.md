@@ -4,7 +4,7 @@ A Paper plugin for watching a detailed, compact building rise in front of you. D
 
 [Try it](#try-it) · [Preset gallery](#preset-gallery) · [Commands](docs/commands.md) · [Server setup](docs/server-setup.md) · [Verification](docs/verification.md)
 
-> This branch describes 3.0.10. Servers on older versions have different confirmation behavior.
+> This branch describes 3.0.11. Servers on older versions have different confirmation behavior.
 >
 > Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
 
@@ -100,7 +100,7 @@ In-game help covers siting, previews, presets, AI and replacement. Help examples
 
 ## Install & configure
 
-1. Build with the Gradle wrapper: `./gradlew clean test shadowJar`. The artifact is `build/libs/ai-build-3.0.10.jar`. Plugin sources target Java 17 and Paper API 1.20.1; the WSL game smoke target is **Paper 1.21.11 on Java 21**. Use the Java version required by your Paper runtime.
+1. Build with the Gradle wrapper: `./gradlew clean test shadowJar`. The artifact is `build/libs/ai-build-3.0.11.jar`. Plugin sources target Java 17 and Paper API 1.20.1; the WSL game smoke target is **Paper 1.21.11 on Java 21**. Use the Java version required by your Paper runtime.
 2. Back up your server, place a **single** AI Build JAR in `plugins/`, then restart normally.
 3. Optionally set `OPENAI_API_KEY` in the server environment or configure `openai.api_key` and `openai.model`. Recognized designs need neither. Do not put real keys in a repository.
 4. Default limits: global 32 operations/tick, 12 placements per job/tick, 1,500 μs soft budget, two simultaneous jobs, eight player undo histories, 15-second build cooldown. Configure under `architect.*` and `build.*` in the shipped config. For an existing installation, old v2 model phases, material list and adaptive batch settings no longer govern the v3 compiler: the curated palettes and scheduler above replace them.
@@ -112,17 +112,17 @@ In-game help covers siting, previews, presets, AI and replacement. Help examples
 `tools/paper-smoke.cjs` drives a real protocol player against a disposable loopback-only flat Paper server (not a production world). Preauthorize offline player `ArchitectQA` as an operator, set cooldown to 0 and leave the provider key unset. Install `minecraft-protocol` with 26.1.2 support in an isolated test directory, then run `MC_PROTOCOL=/absolute/path/to/node_modules/minecraft-protocol FIXTURE_PORT=25647 node tools/paper-smoke.cjs`. This test intentionally edits a small volume around (0,70,0); use a new test world. It checks failure cases, no edits before confirmation, updates during building, final world blocks, rotation and non-destructive undo. `tools/DumpDesign.java` exports the actual compiler output as ordered TSV if you want to inspect or render a blueprint.
 
 ### Build where you stand
-Use `/aibuild replace small alpine fort 21x19x12`. The front edge starts at your position and the foundation starts one block below your feet. Review the area and changed-block count, step outside, and run `/aibuild confirm` within 60 seconds. This replaces ordinary existing blocks, including planks, and clears gaps in the bounded volume. Containers and other block entities, liquids, and world boundaries stop the preview. The normal command remains air-only. Use `/aibuild undo` before another build or server restart to restore original blocks.
+Use `/aibuild replace small alpine fort 21x19x12`. The front edge starts at your position and the foundation starts one block below your feet. Review the area and changed-block count, step outside, and run `/aibuild confirm` within 60 seconds. This replaces or clears every affected block in the full box, including water, lava, bedrock and containers with items. World boundaries and protection vetoes still apply. Nearby fluids can flow outside the recorded edits. The normal command remains air-only. Use `/aibuild undo` before another build or server restart to restore original blocks.
 
 Try `/aibuild replace Tuscan house 17x15x12 with a garden` for warm plaster, a clay-colored floor, brick roof, and a furnished sitting nook, kitchen, dining corner, and sleeping alcove.
 
 ### Large builds
-Forts and houses can reach 101 × 101 × 48 blocks; watchtowers can reach 33 × 33 × 48. Large builds need loaded chunks and a clear site. Full-volume replacement is capped at 100,000 site cells, even if a blueprint is sparse. The Christmas village instead uses targeted replacement. Use the normal command on a larger clear site. Large jobs place blocks progressively and can take several minutes.
+Forts and houses can reach 101 × 101 × 48 blocks; watchtowers can reach 33 × 33 × 48. Large builds need loaded chunks and a clear site. Full-volume replacement is capped at 500,000 site cells, even if a blueprint is sparse. This includes the air space between village structures. Use the normal command on a larger clear site. Large jobs place blocks progressively and can take several minutes.
 
 ### Christmas village
 
 Use **`/aibuild Christmas village`** for the default compact **70 × 70 × 48** village, or **`/aibuild Christmas village 100x100x48`** for the alpine showcase. Both include sixteen individually decorated market stalls, a central tree, six furnished igloos and an open skating rink. The dimensions include the ground layer, star and border scenery. No API key or resource pack is needed.
 
-Pick a flat site, face into the build, and make sure every chunk in the footprint is loaded. The normal command is air-only: stand with your feet level with where you want the foundation. With **`/aibuild replace Christmas village 70x70x48`** (or `100x100x48`), the entrance starts where you stand and the floor is one block below your feet. The preview covers the designed ground, two layers of walking clearance and the actual structures, not the whole sky box. Step outside and use `/aibuild confirm` to begin. Containers and other protected blocks stop the preview. Use `/aibuild status`, `/aibuild cancel`, or `/aibuild undo` as needed. Smaller legacy layouts remain available starting at `53x53x25`.
+Pick a flat site, face into the build, and make sure every chunk in the footprint is loaded. The normal command is air-only: stand with your feet level with where you want the foundation. With **`/aibuild replace Christmas village 70x70x48`** (or `100x100x48`), the entrance starts where you stand and the floor is one block below your feet. Replacement covers the entire bounding box, including all unplanned space between and above structures, up to the previewed height. Step outside and use `/aibuild confirm` to begin. The preview warns about containers and fluids. Back up valuable worlds before confirming. Use `/aibuild status`, `/aibuild cancel`, or `/aibuild undo` as needed. Smaller legacy layouts remain available starting at `53x53x25`.
 
 The gallery uses the same exported block plan in daylight and simulated night lighting. The preset never changes the server’s time of day.

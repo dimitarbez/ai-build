@@ -27,7 +27,7 @@ class WinterVillageTest {
             assertEquals(cells,Blueprint.compile(d).cells());
             assertEquals(d.height()-1,cells.get(cells.size()-1).y());
             assertTrue(cells.size()<d.width()*d.depth()*d.height()/5);
-            assertTrue(PlacementPolicy.winterFootprint(d,cells).size()<PlacementPolicy.MAX_REPLACE_VOLUME);
+            assertEquals(d.width()*d.depth()*d.height(),PlacementPolicy.volume(d,cells).size());
             assertTrue(cells.stream().allMatch(c->c.x()>=0&&c.x()<d.width()&&c.y()>=0&&c.y()<d.height()&&c.z()>=0&&c.z()<d.depth()));
         }
     }

@@ -30,9 +30,9 @@ final class BuildHelp {
                 new Hint("Freeform AI",key?"Ask for an original design. Include the style, a clear entrance, interior details, and size. Width/depth 5–41, height 4–32.":"AI is not configured on this server. An admin must set an OpenAI API key; presets work without one.","/aibuild ai seaside lighthouse with furnished keeper's room 19x19x24"),
                 new Hint("Imagine vs AI","Imagine interprets a brief as a preset. AI creates new geometry and never silently switches to a preset.",""));
             case "replace"->!replace?denied():List.of(
-                new Hint("Replace within a volume","The front is where you stand. Your foundation is one block below your feet. Ordinary blocks and interior gaps can be cleared; containers and liquids are protected.","/aibuild replace Tuscan house 17x15x12"),
-                new Hint("Review first","Read the preview, step outside the area, and confirm within 60 seconds. Nothing is changed until you confirm.","/aibuild confirm"),
-                new Hint("Volume cap","Replace checks at most 100,000 cells. Christmas villages use a targeted check: ground, two blocks of walking space, and the structures.",""));
+                new Hint("Replace within a volume","The front is where you stand. Your foundation is one block below your feet. Every preflighted block in the box can change, including terrain, water, lava, bedrock, and containers with stored items.","/aibuild replace Tuscan house 17x15x12"),
+                new Hint("Review first","Read the warning, step outside, and confirm within 60 seconds. Nearby fluids may flow back or spread outside what undo can restore.","/aibuild confirm"),
+                new Hint("Volume cap","Replace checks at most 500,000 cells, including empty space between village buildings. Use a backup for anything valuable.",""));
             case "help",""->{
                 var out=new ArrayList<>(List.of(
                     new Hint("Presets","See the village, house, fort and tower, with commands you can edit before running.","/aibuild help presets"),

@@ -1,6 +1,6 @@
 # AI Build command reference
 
-This guide describes **3.0.10**. Earlier server installations may use a different confirmation workflow. Commands are run by a player **in game**, not from the server console.
+This guide describes **3.0.11**. Earlier server installations may use a different confirmation workflow. Commands are run by a player **in game**, not from the server console.
 
 ## First build
 
@@ -60,9 +60,9 @@ Medieval, alpine and desert select supported palettes; Tuscan is designed for co
 
 1. In replacement mode, the center of the front edge starts where you stood and the foundation starts **one block below your feet**.
 2. Read the coordinates and counts for new, replaced and cleared blocks. Blue particles show general bounds; green, gold and red dots sample those three effects in the affected positions. Move closer to inspect large plots, or use the counts and coordinates if particles are hard to see. **The preview changes nothing.** Step outside the previewed volume; other non-spectator players must also be out. Run `/aibuild confirm` within 60 seconds or cancel.
-3. Replacement normally checks and can clear the whole bounding volume (including gaps) up to **100,000 site cells**, not 100,000 placements. Christmas village checks only the planned ground and structures plus two blocks of walking clearance above the ground. It does **not** clear all the space above and around the buildings.
-4. Chests and other block entities, liquids or waterlogged blocks, certain protected blocks (e.g. bedrock), and world limits stop the preview. If the checked site changes before a cell is processed, the job can stop partway through. Undo before retrying, and use a backup for valuable areas.
-5. Undo retains one recent build per builder, including partial placement after cancel, and is bounded across builders. It restores matching blocks only, leaves later player/plugin changes and protection-denied edits alone, and is lost on a server/plugin restart or superseded by a later build with changes. If undo pauses for unloaded chunks or a player in the way, return to the loaded area, clear the footprint and run `/aibuild undo` again.
+3. Replacement checks the entire bounding volume up to **500,000 cells**, not 500,000 placements. Unplanned positions are cleared, even between the Christmas market structures and above the walking space inside the previewed height.
+4. Replacement can remove chests and their contents, bedrock, water, lava and waterlogged blocks. Use a world backup first. Edits must pass protection events and stay within loaded chunks and world limits. Outside fluids can flow back or spread. If a checked solid changes, placement can stop partway through; new blocks added to a gap that was empty at preview time are not silently cleared.
+5. Undo retains one recent build per builder, including partial placement after cancel, and is bounded across builders. It restores matching blocks only, leaves later player/plugin changes and protection-denied edits alone, and is lost on a server/plugin restart or superseded by a later build with changes. Undo can restore captured block-entity contents but not fluid flow outside its recorded changes. If undo pauses for unloaded chunks or a player in the way, return to the loaded area, clear the footprint and run `/aibuild undo` again.
 
 ## AI and offline modes
 

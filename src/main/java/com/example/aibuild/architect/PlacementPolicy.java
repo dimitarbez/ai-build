@@ -1,59 +1,64 @@
 package com.example.aibuild.architect;
 
-import java.util.ArrayList;
+import java.util.AbstractList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
+import java.util.Objects;
+import java.util.RandomAccess;
 import org.bukkit.Material;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Waterlogged;
 
 /** Deliberate full-volume replacement; the caller still checks state and protection hooks. */
 final class PlacementPolicy {
-    private static final Set<Material> PROTECTED = Set.of(
-        Material.BEDROCK, Material.BARRIER, Material.END_PORTAL, Material.NETHER_PORTAL,
-        Material.END_PORTAL_FRAME, Material.END_GATEWAY, Material.MOVING_PISTON,
-        Material.WATER, Material.LAVA, Material.BUBBLE_COLUMN
-    );
     static boolean isReplacement(String prompt) {
         return prompt.equalsIgnoreCase("replace") || prompt.toLowerCase(Locale.ROOT).startsWith("replace ");
     }
     static boolean canPlace(Material material, boolean replace) {
-        return material.isAir() || (replace && !PROTECTED.contains(material));
+        return replace || material.isAir();
     }
-    static final int MAX_REPLACE_VOLUME=100_000;
+    enum Fluid { WATER, LAVA, WATERLOGGED }
+    static Fluid fluid(BlockData data) {
+        Material type = data.getMaterial();
+        if (type == Material.WATER || type == Material.BUBBLE_COLUMN) return Fluid.WATER;
+        if (type == Material.LAVA) return Fluid.LAVA;
+        return data instanceof Waterlogged wet && wet.isWaterlogged() ? Fluid.WATERLOGGED : null;
+    }
+    private static boolean fluidOrAir(BlockData data) {
+        return switch (data.getMaterial()) {
+            case WATER, LAVA, BUBBLE_COLUMN -> true;
+            default -> data.getMaterial().isAir();
+        };
+    }
+    /** Fluid level/refill changes need not abort a confirmed edit. Never ignore a changed solid state. */
+    static boolean matchesChecked(BlockData checked, BlockData actual) {
+        return checked.equals(actual) || fluidOrAir(checked) && fluidOrAir(actual);
+    }
+    static final int MAX_REPLACE_VOLUME=500_000;
     static List<Blueprint.Cell> volume(Design d,List<Blueprint.Cell> blueprint) {
         return volume(d.width(),d.depth(),d.height(),blueprint);
     }
     static List<Blueprint.Cell> volume(int w,int depth,int h,List<Blueprint.Cell> blueprint) {
-        int size=w*h*depth;
-        if(size>MAX_REPLACE_VOLUME)throw new IllegalArgumentException(
-            "Replace can check up to 100,000 blocks of volume; this is "+size+". Use a smaller footprint or build in a clear area without replace.");
-        var cells=new Blueprint.Cell[size];
-        for(var c:blueprint)cells[(c.y()*depth+c.z())*w+c.x()]=c;
-        var out=new ArrayList<Blueprint.Cell>(cells.length);
-        for(int y=0;y<h;y++)for(int z=0;z<depth;z++)for(int x=0;x<w;x++){
-            var c=cells[(y*depth+z)*w+x];
-            out.add(c==null?new Blueprint.Cell(x,y,z,"air"):c);
-        }
-        return List.copyOf(out);
+        long size=(long)w*depth*h;
+        if(w<=0||depth<=0||h<=0||size>MAX_REPLACE_VOLUME)throw new IllegalArgumentException(
+            "Replace can check up to 500,000 cells; this volume is "+size+". Use a smaller site.");
+        return new FullVolume(w,depth,(int)size,blueprint);
     }
-    /**
-     * Large winter presets check all designed blocks, plus two walkable layers over the
-     * designed ground. Air above that clearance is not touched merely because it is
-     * inside the tree's height. The ordered result reuses the normal preview/undo path.
-     */
-    static List<Blueprint.Cell> winterFootprint(Design d,List<Blueprint.Cell> blueprint) {
-        int w=d.width(), depth=d.depth();
-        var sorted=new java.util.TreeMap<Integer,Blueprint.Cell>();
-        for(var c:blueprint)sorted.put((c.y()*depth+c.z())*w+c.x(),c);
-        for(var c:blueprint){
-            if(c.y()!=0)break; // Compiler output is bottom-up.
-            for(int y=1;y<=2;y++){
-                int id=(y*depth+c.z())*w+c.x();
-                if(!sorted.containsKey(id))sorted.put(id,new Blueprint.Cell(c.x(),y,c.z(),"air"));
-            }
+    /** Indexed bottom-up volume. Unplanned air coordinates are derived instead of retained as objects. */
+    private static final class FullVolume extends AbstractList<Blueprint.Cell> implements RandomAccess {
+        private final int width, depth;
+        private final Blueprint.Cell[] planned;
+        FullVolume(int width,int depth,int size,List<Blueprint.Cell> cells) {
+            this.width=width;this.depth=depth;this.planned=new Blueprint.Cell[size];
+            for(var c:cells)planned[(c.y()*depth+c.z())*width+c.x()]=c;
         }
-        if(sorted.size()>MAX_REPLACE_VOLUME)throw new IllegalArgumentException("Village footprint exceeds the 100,000-cell replacement limit.");
-        return List.copyOf(sorted.values());
+        @Override public int size(){return planned.length;}
+        @Override public Blueprint.Cell get(int i){
+            var cell=planned[Objects.checkIndex(i,planned.length)];
+            if(cell!=null)return cell;
+            int row=i/width;
+            return new Blueprint.Cell(i%width,row/depth,row%depth,"air");
+        }
     }
     private PlacementPolicy() {}
 }

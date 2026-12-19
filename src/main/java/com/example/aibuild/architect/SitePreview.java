@@ -45,6 +45,8 @@ final class SitePreview {
     private final List<Dot> outline;
     private final Dot[][] samples = new Dot[Effect.values().length][BINS * BINS * SAMPLE_BANDS];
     private final int[] counts = new int[Effect.values().length];
+    private int tiles;
+    private final int[] fluids = new int[PlacementPolicy.Fluid.values().length];
 
     SitePreview(Bounds bounds, boolean replacesGround) {
         this.bounds = bounds;
@@ -70,6 +72,16 @@ final class SitePreview {
 
     Bounds bounds() { return bounds; }
     int count(Effect effect) { return counts[effect.ordinal()]; }
+    int fluidCount(PlacementPolicy.Fluid fluid) { return fluids[fluid.ordinal()]; }
+    boolean changesFluid() {
+        for (int count : fluids) if (count != 0) return true;
+        return false;
+    }
+    int tileCount() { return tiles; }
+    void recordTile() { tiles++; }
+    void recordFluid(PlacementPolicy.Fluid fluid) {
+        if (fluid != null) fluids[fluid.ordinal()]++;
+    }
 
     void record(Effect effect, int x, int y, int z) {
         if (effect == null) return;
