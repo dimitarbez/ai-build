@@ -42,12 +42,9 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
     record Change(int x,int y,int z,BlockData before,BlockData after,BlockState beforeTile,Object afterTile){}
     record Record(UUID world,List<Change> changes,int tiles){}
     static final class Job {
-        UUID id,world; int ax,ay,az,rotation,index,checked,placed,skipped,ticks,selected; long worst; final int[] latency=new int[6]; Phase phase=Phase.PLANNING; BossBar bar;
+        UUID id,world; int ax,ay,az,rotation,index,checked,placed,skipped,ticks,capturedTiles; long worst; final int[] latency=new int[6]; Phase phase=Phase.PLANNING; BossBar bar;
         int width,height,depth; String label; List<Blueprint.Cell> cells; boolean replace,freeform; long confirmBy;
-        SitePreview preview; UUID previewId; int previewTicks,frameIndex; List<SitePreview.Dot> previewFrame=List.of(); final List<BlockData> checkedStates=new ArrayList<>();
-        final BitSet affected=new BitSet();
-        final Map<BlockData,BlockData> oldPalette=new HashMap<>();
-        final Map<String,BlockData> palette=new HashMap<>();
+        SitePreview preview; UUID previewId; int previewTicks,frameIndex; List<SitePreview.Dot> previewFrame=List.of(); final Map<String,BlockData> palette=new HashMap<>();
         final List<Change> changes=new ArrayList<>(); Future<?> planning;
         int[] pos(Blueprint.Cell p){
             int x=p.x()-width/2, z=p.z();
@@ -216,13 +213,14 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
         long seconds=Math.max(1,TimeUnit.NANOSECONDS.toSeconds(j.confirmBy-System.nanoTime()+999_999_999L));
         p.sendMessage(Component.text("Preview ready · "+j.label,NamedTextColor.AQUA)
             .append(Component.text("  ("+view.bounds().coordinates()+")",NamedTextColor.GRAY)));
-        p.sendMessage(Component.text("New "+view.count(SitePreview.Effect.PLACE),NamedTextColor.GREEN)
+        p.sendMessage(Component.text(j.replace?"Estimate at preview: ":"",NamedTextColor.GRAY)
+            .append(Component.text("New "+view.count(SitePreview.Effect.PLACE),NamedTextColor.GREEN))
             .append(Component.text("  ·  Replace "+view.count(SitePreview.Effect.REPLACE),NamedTextColor.GOLD))
             .append(Component.text("  ·  Clear "+view.count(SitePreview.Effect.CLEAR),NamedTextColor.RED))
             .append(Component.text("  ·  No blocks changed yet",NamedTextColor.GRAY)));
         if(previewDust!=null)
             p.sendMessage(Component.text("Blue: outer bounds. Colored dots mark examples, not every affected block.",NamedTextColor.GRAY));
-        String scope=j.replace?"Full-box replacement: everything inside the blue outline is replaced or cleared to match the build."
+        String scope=j.replace?"Full-box replacement: current blocks inside the blue outline are replaced or cleared, even if they change after the preview."
             :"Only planned blocks are added. Existing blocks are not overwritten.";
         p.sendMessage(Component.text(scope,NamedTextColor.GRAY));
         if(j.replace){
@@ -317,6 +315,13 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
                     long surveyEnd=Math.min(end,System.nanoTime()+budget/n);
                     for(int i=0;i<limit&&System.nanoTime()<surveyEnd&&jobs.get(j.id)==j&&j.phase==Phase.CHECK;i++)
                         step(j,p,w);
+                }else if(j.phase==Phase.BUILD&&j.replace){
+                    // Re-read the whole box; skips consume time and read budget but not the write allowance.
+                    int writesBefore=j.placed, allowance=Math.min(perSlice,cap-ops);
+                    long sliceEnd=Math.min(end,System.nanoTime()+budget/n);
+                    for(int i=0;i<MAX_CHECKS_PER_TICK&&j.placed-writesBefore<allowance
+                        &&System.nanoTime()<sliceEnd&&jobs.get(j.id)==j;i++)step(j,p,w);
+                    ops+=j.placed-writesBefore;
                 }else{
                     int writesBefore=j.placed;
                     for(int i=0;i<perSlice&&j.placed-writesBefore<perSlice&&ops<cap&&System.nanoTime()<end
@@ -349,14 +354,13 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
             j.index--;return;
         }
         boolean checking=j.phase==Phase.CHECK;
-        int idx=checking?j.checked:j.replace?j.affected.nextSetBit(j.index):j.index;
+        int idx=checking?j.checked:j.index;
         if(idx<0||idx>=j.cells.size()){
             if(checking){
                 j.phase=Phase.CONFIRM;
                 j.previewId=UUID.randomUUID();
                 j.confirmBy=System.nanoTime()+TimeUnit.SECONDS.toNanos(SitePreview.LIFETIME_SECONDS);
                 j.previewTicks=0;
-                j.oldPalette.clear();
                 progress(j);showPreview(p,j);
             }else stop(j,"Built "+j.label+": "+j.placed+" blocks changed. /aibuild undo",true);
             return;
@@ -365,7 +369,10 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
         if(!inSite(w,x,y,z)){stop(j,"Stopped: site crosses an unloaded chunk, world height or border. Move closer or use a smaller site. /aibuild help site",true);return;}
         Block b=w.getBlockAt(x,y,z);
         // Most cells in a large build are already empty. No state/snapshot/event allocations for this case.
-        if(checking&&cell.data().equals("air")&&b.getType().isAir()){j.checked++;return;}
+        if(cell.data().equals("air")&&b.getType().isAir()){
+            if(checking)j.checked++;else j.index=idx+1;
+            return;
+        }
         BlockData old=b.getBlockData();
         if(!PlacementPolicy.canPlace(old.getMaterial(),j.replace)){
             stop(j,"Site occupied at "+x+" "+y+" "+z
@@ -384,63 +391,77 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
                     }
                     j.preview.recordTile();
                 }
-                j.affected.set(idx);
-                j.checkedStates.add(j.oldPalette.computeIfAbsent(old,k->old));
                 j.preview.recordFluid(PlacementPolicy.fluid(old));
             }
             j.preview.record(effect,x,y,z);j.checked++;return;
         }
-        if(j.replace&&!PlacementPolicy.matchesChecked(j.checkedStates.get(j.selected),old)){
-            stop(j,"Site changed after the check; /aibuild undo restores the partial build.",true);return;
-        }
         if(j.replace&&(!tile&&old.equals(data)||old.getMaterial().isAir()&&data.getMaterial().isAir())){
-            nextPlacement(j,idx);return;
+            j.index=idx+1;return;
         }
-        if(data.getMaterial().isSolid()&&overlapsPlayer(b)){
+        if((data.getMaterial().isSolid()||j.replace&&!old.getMaterial().isAir())&&overlapsPlayer(b)){
             stop(j,"A player is inside the build footprint. Step aside and use /aibuild undo before retrying.",true);return;
         }
+        if(tile&&j.capturedTiles>=MAX_TILE_SNAPSHOTS){stopTileLimit(j);return;}
+        Object beforeHook=tile?fingerprint(b.getState()):null;
         if(!old.getMaterial().isAir()){
+            if(beforeHook==UNCHECKABLE_TILE){
+                stop(j,"Cannot safely verify this block entity on this Paper version. /aibuild undo reverses recorded changes.",true);return;
+            }
             var event=new org.bukkit.event.block.BlockBreakEvent(b,p);
             Bukkit.getPluginManager().callEvent(event);
-            if(event.isCancelled()||!old.equals(b.getBlockData())){
-                stop(j,"Terrain replacement refused or site changed; /aibuild undo restores the partial build.",true);return;
+            if(event.isCancelled()){
+                stop(j,"Terrain replacement refused by protection at "+x+" "+y+" "+z+". /aibuild undo reverses recorded changes.",true);return;
+            }
+            if(!matchesCurrent(b,old,beforeHook)){
+                stop(j,"A protection callback changed the block at "+x+" "+y+" "+z+". Its edit was left in place. /aibuild undo reverses recorded changes.",true);return;
             }
         }
-        // Capture contents only after the break protection hook, immediately before the no-drop block write.
+        // Store the live state after the protection hook, not a state captured during preview.
         BlockState previous=b.getState();
         BlockState beforeTile=previous instanceof TileState?previous:null;
         if(data.getMaterial().isAir()){
             b.setBlockData(data,false);
-            remember(j,x,y,z,old,data,beforeTile,null);nextPlacement(j,idx);return;
+            remember(j,x,y,z,previous.getBlockData(),data,beforeTile,null);j.index=idx+1;return;
         }
         // Bukkit's placement contract exposes the candidate state and its original snapshot.
         Material item=data.getMaterial()==Material.WALL_TORCH?Material.TORCH:data.getMaterial();
         if(!item.isItem())throw new IllegalArgumentException("No placement item for "+data.getMaterial());
         if(beforeTile!=null&&old.getMaterial()==data.getMaterial())b.setBlockData(empty,false);
         b.setBlockData(data,false);
+        Object proposed=tileFingerprint(b);
+        if(j.replace&&proposed!=null&&j.capturedTiles>=MAX_TILE_SNAPSHOTS){
+            restore(b,previous.getBlockData(),beforeTile);stopTileLimit(j);return;
+        }
         boolean accepted=false;
         try{
             var event=new BlockPlaceEvent(b,previous,b.getRelative(BlockFace.DOWN),new ItemStack(item),p,true,EquipmentSlot.HAND);
             Bukkit.getPluginManager().callEvent(event);accepted=!event.isCancelled()&&event.canBuild()&&b.getBlockData().equals(data);
-        }finally{if(!accepted&&b.getBlockData().equals(data))restore(b,old,beforeTile);}
-        if(!accepted){stop(j,"Placement refused or site changed; /aibuild undo restores the partial build.",true);return;}
-        // Only inspect block-entity data for actual writes, not the full preflight volume.
-        BlockState after=b.getState(false);
-        remember(j,x,y,z,old,data,beforeTile,after instanceof TileState?fingerprint(b.getState()):null);
-        nextPlacement(j,idx);
+        }finally{if(!accepted&&matchesCurrent(b,data,proposed))restore(b,previous.getBlockData(),beforeTile);}
+        if(!accepted){
+            stop(j,"Placement was refused or changed by a callback at "+x+" "+y+" "+z+". /aibuild undo reverses recorded changes.",true);return;
+        }
+        remember(j,x,y,z,previous.getBlockData(),data,beforeTile,proposed==null?null:tileFingerprint(b));
+        j.index=idx+1;
     }
-    private static void nextPlacement(Job j,int idx){j.index=idx+1;j.selected++;}
+    private void stopTileLimit(Job j){
+        stop(j,"Block entity undo limit reached ("+MAX_TILE_SNAPSHOTS+"). Use /aibuild undo or retry a smaller plot.",true);
+    }
     private void remember(Job j,int x,int y,int z,BlockData before,BlockData after,BlockState tile,Object expectedTile){
         j.changes.add(new Change(x,y,z,before,after,tile,expectedTile));
+        if(tile!=null||expectedTile!=null)j.capturedTiles++;
         j.placed++;
     }
     private static void restore(Block block,BlockData data,BlockState tile){
         if(tile==null)block.setBlockData(data,false);
         else if(!tile.update(true,false))throw new IllegalStateException("Block entity snapshot could not be restored");
     }
-    private boolean stillMatches(Block block,Change c){
-        return block.getBlockData().equals(c.after)&&(c.afterTile==null||
-            c.afterTile!=UNCHECKABLE_TILE&&c.afterTile.equals(fingerprint(block.getState())));
+    private boolean stillMatches(Block block,Change c){return matchesCurrent(block,c.after,c.afterTile);}
+    private boolean matchesCurrent(Block block,BlockData expected,Object tile){
+        return block.getBlockData().equals(expected)&&(tile==null||
+            tile!=UNCHECKABLE_TILE&&tile.equals(fingerprint(block.getState())));
+    }
+    private Object tileFingerprint(Block block){
+        return block.getState(false) instanceof TileState?fingerprint(block.getState()):null;
     }
     private Object fingerprint(BlockState snapshot){
         if(!(snapshot instanceof TileState))return UNCHECKABLE_TILE;

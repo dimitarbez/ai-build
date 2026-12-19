@@ -24,16 +24,6 @@ final class PlacementPolicy {
         if (type == Material.LAVA) return Fluid.LAVA;
         return data instanceof Waterlogged wet && wet.isWaterlogged() ? Fluid.WATERLOGGED : null;
     }
-    private static boolean fluidOrAir(BlockData data) {
-        return switch (data.getMaterial()) {
-            case WATER, LAVA, BUBBLE_COLUMN -> true;
-            default -> data.getMaterial().isAir();
-        };
-    }
-    /** Fluid level/refill changes need not abort a confirmed edit. Never ignore a changed solid state. */
-    static boolean matchesChecked(BlockData checked, BlockData actual) {
-        return checked.equals(actual) || fluidOrAir(checked) && fluidOrAir(actual);
-    }
     static final int MAX_REPLACE_VOLUME=500_000;
     static List<Blueprint.Cell> volume(Design d,List<Blueprint.Cell> blueprint) {
         return volume(d.width(),d.depth(),d.height(),blueprint);

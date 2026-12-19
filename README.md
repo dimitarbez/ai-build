@@ -4,7 +4,7 @@ A Paper plugin for watching a detailed, compact building rise in front of you. D
 
 [Try it](#try-it) · [Preset gallery](#preset-gallery) · [Commands](docs/commands.md) · [Server setup](docs/server-setup.md) · [Verification](docs/verification.md)
 
-> This branch describes 3.0.11. Servers on older versions have different confirmation behavior.
+> This branch describes 3.0.12. Servers on older versions have different confirmation behavior.
 >
 > Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
 
@@ -69,7 +69,7 @@ Stand at floor level on a **clear, flat site**, facing into the build. You look 
 
 Choose **Confirm** in chat or type **/aibuild confirm** once everyone is outside the marked volume. The preview stays at the original location when you move or turn, and expires after 60 seconds. **/aibuild preview** shows the summary again; **/aibuild cancel** discards it without edits.
 
-The **blue outline** marks outer bounds. Green dots show examples of new placements, gold dots show replacements, and red dots show clearances. The chat reports exact counts from the site check and outside coordinates. Only the requester sees the particles. Move closer to inspect more of a large site.
+The **blue outline** marks outer bounds. Green dots show examples of new placements, gold dots show replacements, and red dots show clearances. The chat reports the check-time counts and outside coordinates. For replacement those counts are estimates: after confirmation the plugin reads the current state throughout the box. Only the requester sees the particles. Move closer to inspect more of a large site.
 
 In-game help covers siting, previews, presets, AI and replacement. Help examples fill chat without running; the preview's Confirm and Cancel buttons act on that preview only.
 
@@ -100,7 +100,7 @@ In-game help covers siting, previews, presets, AI and replacement. Help examples
 
 ## Install & configure
 
-1. Build with the Gradle wrapper: `./gradlew clean test shadowJar`. The artifact is `build/libs/ai-build-3.0.11.jar`. Plugin sources target Java 17 and Paper API 1.20.1; the WSL game smoke target is **Paper 1.21.11 on Java 21**. Use the Java version required by your Paper runtime.
+1. Build with the Gradle wrapper: `./gradlew clean test shadowJar`. The artifact is `build/libs/ai-build-3.0.12.jar`. Plugin sources target Java 17 and Paper API 1.20.1; the WSL game smoke target is **Paper 1.21.11 on Java 21**. Use the Java version required by your Paper runtime.
 2. Back up your server, place a **single** AI Build JAR in `plugins/`, then restart normally.
 3. Optionally set `OPENAI_API_KEY` in the server environment or configure `openai.api_key` and `openai.model`. Recognized designs need neither. Do not put real keys in a repository.
 4. Default limits: global 32 operations/tick, 12 placements per job/tick, 1,500 μs soft budget, two simultaneous jobs, eight player undo histories, 15-second build cooldown. Configure under `architect.*` and `build.*` in the shipped config. For an existing installation, old v2 model phases, material list and adaptive batch settings no longer govern the v3 compiler: the curated palettes and scheduler above replace them.
@@ -112,7 +112,7 @@ In-game help covers siting, previews, presets, AI and replacement. Help examples
 `tools/paper-smoke.cjs` drives a real protocol player against a disposable loopback-only flat Paper server (not a production world). Preauthorize offline player `ArchitectQA` as an operator, set cooldown to 0 and leave the provider key unset. Install `minecraft-protocol` with 26.1.2 support in an isolated test directory, then run `MC_PROTOCOL=/absolute/path/to/node_modules/minecraft-protocol FIXTURE_PORT=25647 node tools/paper-smoke.cjs`. This test intentionally edits a small volume around (0,70,0); use a new test world. It checks failure cases, no edits before confirmation, updates during building, final world blocks, rotation and non-destructive undo. `tools/DumpDesign.java` exports the actual compiler output as ordered TSV if you want to inspect or render a blueprint.
 
 ### Build where you stand
-Use `/aibuild replace small alpine fort 21x19x12`. The front edge starts at your position and the foundation starts one block below your feet. Review the area and changed-block count, step outside, and run `/aibuild confirm` within 60 seconds. This replaces or clears every affected block in the full box, including water, lava, bedrock and containers with items. World boundaries and protection vetoes still apply. Nearby fluids can flow outside the recorded edits. The normal command remains air-only. Use `/aibuild undo` before another build or server restart to restore original blocks.
+Use `/aibuild replace small alpine fort 21x19x12`. The front edge starts at your position and the foundation starts one block below your feet. Review the area and changed-block count, step outside, and run `/aibuild confirm` within 60 seconds. This replaces or clears the current blocks throughout the full box, including water, lava, bedrock and containers with items, even if the site changes after preview. World boundaries and protection vetoes still apply. Nearby fluids can flow outside the recorded edits. The normal command remains air-only. Use `/aibuild undo` before another build or server restart to restore original blocks.
 
 Try `/aibuild replace Tuscan house 17x15x12 with a garden` for warm plaster, a clay-colored floor, brick roof, and a furnished sitting nook, kitchen, dining corner, and sleeping alcove.
 

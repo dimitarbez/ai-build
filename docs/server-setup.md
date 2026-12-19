@@ -1,10 +1,10 @@
 # AI Build server setup
 
-This page describes **3.0.11**. For syntax, requirements and safety behavior, see the [command reference](commands.md).
+This page describes **3.0.12**. For syntax, requirements and safety behavior, see the [command reference](commands.md).
 
 ## Build and install
 
-1. From a checkout, run `./gradlew clean test shadowJar` on Linux/macOS or `gradlew.bat clean test shadowJar` in Windows Command Prompt (`.\gradlew.bat clean test shadowJar` in PowerShell). This builds `build/libs/ai-build-3.0.11.jar`. The source targets Java 17 and the Paper 1.20.1 API; use the Java version required by the server you actually run.
+1. From a checkout, run `./gradlew clean test shadowJar` on Linux/macOS or `gradlew.bat clean test shadowJar` in Windows Command Prompt (`.\gradlew.bat clean test shadowJar` in PowerShell). This builds `build/libs/ai-build-3.0.12.jar`. The source targets Java 17 and the Paper 1.20.1 API; use the Java version required by the server you actually run.
 2. Back up the world and plugin config. Put **one** AI Build JAR in `plugins/`; take out the older AI Build JAR when upgrading. Restart Paper normally to load the plugin. Pending previews, active jobs and undo history do not survive restart.
 3. Check the log for `AIBuild` enabling and run `/aibuild help` as an in-game operator. Use an empty staging area to try a simple offline preset before changing a live world.
 
@@ -40,7 +40,7 @@ The server creates `plugins/AIBuild/config.yml` on first startup. The tracked fi
 | `architect.per_job_slice` | 12 | 1 to the global operation limit; caps writes per job per tick. Preflight may use more read operations. |
 | `architect.tick_budget_micros` | 1,500 | 100–5,000 μs of soft scheduler time. A single Paper call or callback may run over this budget. |
 | `architect.max_jobs` | 2 | 1–4 simultaneous jobs server-wide, one active job per player. |
-| `architect.undo_histories` | 8 | 1–32 builders' histories retained in memory. Each contains a single latest build, not an undo stack. |
+| `architect.undo_histories` | 8 | 1–32 builders' histories retained in memory. Each contains a single latest build, not an undo stack. Undo captures the block and any contents immediately before each successful write. |
 
 The preview uses only player-targeted particle packets and performs no world writes. Placement and undo use Bukkit placement/break events and physics-disabled block writes. Test third-party protections on your own disposable server before allowing replacement. Backups are still required for valuable worlds.
 
@@ -48,5 +48,5 @@ The preview uses only player-targeted particle packets and performs no world wri
 
 - `./gradlew test` runs the current offline tests; no paid API key is needed.
 - [`tools/paper-smoke.cjs`](../tools/paper-smoke.cjs) is the current protocol smoke driver. Use only a disposable, loopback-only, offline-mode **flat** Paper **26.1.2** fixture; it modifies blocks near `(0,70,0)`. Preauthorize the synthetic operator `ArchitectQA`, set build cooldown to 0, leave provider keys unset, and install a `minecraft-protocol` version with 26.1.2 support in an isolated test directory. Run `MC_PROTOCOL=/absolute/path/to/node_modules/minecraft-protocol FIXTURE_PORT=25647 node tools/paper-smoke.cjs`.
-- [`tools/DumpDesign.java`](../tools/DumpDesign.java) exports the actual local preset as ordered TSV. After building the JAR, from the repo root run `javac -cp build/libs/ai-build-3.0.11.jar -d /tmp/ai-build-blueprint tools/DumpDesign.java` then `java -cp /tmp/ai-build-blueprint:build/libs/ai-build-3.0.11.jar DumpDesign Christmas village 70x70x48` (POSIX classpath separator; use `;` on Windows).
+- [`tools/DumpDesign.java`](../tools/DumpDesign.java) exports the actual local preset as ordered TSV. After building the JAR, from the repo root run `javac -cp build/libs/ai-build-3.0.12.jar -d /tmp/ai-build-blueprint tools/DumpDesign.java` then `java -cp /tmp/ai-build-blueprint:build/libs/ai-build-3.0.12.jar DumpDesign Christmas village 70x70x48` (POSIX classpath separator; use `;` on Windows).
 - The older `test.sh` / `test-e2e.sh` and corresponding Make targets are legacy OpenAI integration scripts, not the offline test suite or proof of current in-game behavior. The [refactoring notes](../REFACTORING.md) are historical.

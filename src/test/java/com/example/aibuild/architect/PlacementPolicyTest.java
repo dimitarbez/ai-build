@@ -28,23 +28,15 @@ class PlacementPolicyTest {
             assertTrue(PlacementPolicy.canPlace(fluid,true));
         }
     }
-    @Test void reactiveFluidsCanMoveButSolidChangesInvalidateTheCheckedSite() {
+    @Test void marksWaterLavaAndWaterloggedBlocksForThePreview() {
         var water = state(Material.WATER, false);
-        var fallingWater = state(Material.WATER, false);
         var lava = state(Material.LAVA, false);
-        var air = state(Material.AIR, false);
         var dry = state(Material.OAK_STAIRS, false);
         var wet = state(Material.OAK_STAIRS, true);
         assertEquals(PlacementPolicy.Fluid.WATER, PlacementPolicy.fluid(water));
         assertEquals(PlacementPolicy.Fluid.LAVA, PlacementPolicy.fluid(lava));
         assertEquals(PlacementPolicy.Fluid.WATERLOGGED, PlacementPolicy.fluid(wet));
         assertNull(PlacementPolicy.fluid(dry));
-        assertTrue(PlacementPolicy.matchesChecked(water, fallingWater));
-        assertTrue(PlacementPolicy.matchesChecked(air, water));
-        assertTrue(PlacementPolicy.matchesChecked(water, air));
-        assertTrue(PlacementPolicy.matchesChecked(lava, lava));
-        assertFalse(PlacementPolicy.matchesChecked(water, dry));
-        assertFalse(PlacementPolicy.matchesChecked(wet, dry));
     }
     private static org.bukkit.block.data.BlockData state(Material material, boolean wet) {
         return (org.bukkit.block.data.BlockData) java.lang.reflect.Proxy.newProxyInstance(

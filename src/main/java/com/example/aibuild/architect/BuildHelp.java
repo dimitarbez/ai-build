@@ -31,7 +31,7 @@ final class BuildHelp {
                 new Hint("Imagine vs AI","Imagine interprets a brief as a preset. AI creates new geometry and never silently switches to a preset.",""));
             case "replace"->!replace?denied():List.of(
                 new Hint("Replace within a volume","The front is where you stand. Your foundation is one block below your feet. Every preflighted block in the box can change, including terrain, water, lava, bedrock, and containers with stored items.","/aibuild replace Tuscan house 17x15x12"),
-                new Hint("Review first","Read the warning, step outside, and confirm within 60 seconds. Nearby fluids may flow back or spread outside what undo can restore.","/aibuild confirm"),
+                new Hint("Review first","Counts are estimates. Confirm replaces current blocks throughout the box, even if changed after preview. Nearby fluids can flow outside what undo can restore.","/aibuild confirm"),
                 new Hint("Volume cap","Replace checks at most 500,000 cells, including empty space between village buildings. Use a backup for anything valuable.",""));
             case "help",""->{
                 var out=new ArrayList<>(List.of(
