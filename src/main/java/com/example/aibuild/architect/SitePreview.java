@@ -41,6 +41,7 @@ final class SitePreview {
     }
 
     private final Bounds bounds;
+    private final List<Dot> corners;
     private final List<Dot> outline;
     private final Dot[][] samples = new Dot[Effect.values().length][BINS * BINS * SAMPLE_BANDS];
     private final int[] counts = new int[Effect.values().length];
@@ -55,10 +56,15 @@ final class SitePreview {
         var points = new ArrayList<Dot>();
         ring(points, minX, maxX, floor, minZ, maxZ, 1.6);
         ring(points, minX, maxX, top, minZ, maxZ, 2.6);
+        var vertices = new ArrayList<Dot>(8);
         for (double x : new double[]{minX, maxX}) {
-            for (double z : new double[]{minZ, maxZ})
-                line(points, x, floor, z, x, top, z, 2.2, false);
+            for (double z : new double[]{minZ, maxZ}) {
+                vertices.add(new Dot(x, floor, z, Effect.OUTLINE));
+                vertices.add(new Dot(x, top, z, Effect.OUTLINE));
+                line(points, x, floor, z, x, top, z, 2.2);
+            }
         }
+        corners = List.copyOf(vertices);
         outline = List.copyOf(points);
     }
 
@@ -82,8 +88,9 @@ final class SitePreview {
     List<Dot> frame(double x, double y, double z, boolean includeEffects) {
         var frame = new ArrayList<Dot>(MAX_FRAME_POINTS);
         var nearby = new ArrayList<Dot>();
+        for (Dot dot : corners) if (dot.isNear(x, y, z)) frame.add(dot);
         for (Dot dot : outline) if (dot.isNear(x, y, z)) nearby.add(dot);
-        addSpaced(nearby, FRAME_OUTLINE, frame);
+        addSpaced(nearby, FRAME_OUTLINE - frame.size(), frame);
         if (includeEffects) {
             for (Effect effect : Effect.values()) {
                 if (effect == Effect.OUTLINE) continue;
@@ -102,16 +109,16 @@ final class SitePreview {
     }
 
     private static void ring(List<Dot> dots, double minX, double maxX, double y, double minZ, double maxZ, double step) {
-        line(dots, minX, y, minZ, maxX, y, minZ, step, true);
-        line(dots, maxX, y, minZ, maxX, y, maxZ, step, true);
-        line(dots, maxX, y, maxZ, minX, y, maxZ, step, true);
-        line(dots, minX, y, maxZ, minX, y, minZ, step, true);
+        line(dots, minX, y, minZ, maxX, y, minZ, step);
+        line(dots, maxX, y, minZ, maxX, y, maxZ, step);
+        line(dots, maxX, y, maxZ, minX, y, maxZ, step);
+        line(dots, minX, y, maxZ, minX, y, minZ, step);
     }
 
     private static void line(List<Dot> dots, double x1, double y1, double z1, double x2, double y2, double z2,
-                             double step, boolean includeStart) {
+                             double step) {
         int intervals = (int) Math.ceil(Math.max(Math.max(Math.abs(x1 - x2), Math.abs(y1 - y2)), Math.abs(z1 - z2)) / step);
-        for (int i = includeStart ? 0 : 1; i < intervals; i++) {
+        for (int i = 1; i < intervals; i++) {
             double t = i / (double) intervals;
             dots.add(new Dot(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, z1 + (z2 - z1) * t, Effect.OUTLINE));
         }

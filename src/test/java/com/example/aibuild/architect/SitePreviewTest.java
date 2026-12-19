@@ -65,6 +65,7 @@ class SitePreviewTest {
             assertEquals(10_000,view.count(kind));
         }
         assertTrue(frame.stream().allMatch(d->d.isNear(13,7,11)));
+        assertTrue(frame.contains(new SitePreview.Dot(0,1.1,0,OUTLINE)),"Never thin a visible corner out of the outline.");
         assertTrue(view.frame(1000,7,1000,true).isEmpty());
         assertEquals(frame,view.frame(13,7,11,true),"Returning to the same spot shows the same dots.");
     }

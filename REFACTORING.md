@@ -1,6 +1,6 @@
-# Refactoring Summary
+# Historical refactoring notes
 
-This document summarizes the production-ready refactoring applied to the AIBuild plugin.
+> This is an archive of the legacy streaming generator. Its command paths, API workflow, defaults and test counts are not the current Architect plugin. See the [command reference](docs/commands.md), [server setup](docs/server-setup.md) and [runtime verification](docs/verification.md) for current guidance.
 
 ## Architecture Improvements
 

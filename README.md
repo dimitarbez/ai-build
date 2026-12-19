@@ -1,9 +1,11 @@
 # AI Build · Architect
 
-A Paper plugin for watching a detailed, compact building rise in front of you. Describe the building and its bounding dimensions. The architect compiles the layout locally, checks the site, then places the **actual blocks from the ground up**. The boss bar shows what is happening. Preset builds need no API key or world-editing dependency.
+A Paper plugin for watching a detailed, compact building rise in front of you. Describe the building and its bounding dimensions. The architect compiles the layout locally, checks and outlines the site, then places the **actual blocks from the ground up** after you confirm. The boss bar shows what is happening. Preset builds need no API key or world-editing dependency.
 
-[Try it](#try-it) · [Preset gallery](#preset-gallery) · [Install](#install--configure)
+[Try it](#try-it) · [Preset gallery](#preset-gallery) · [Commands](docs/commands.md) · [Server setup](docs/server-setup.md) · [Verification](docs/verification.md)
 
+> This branch describes 3.0.10. Servers on older versions have different confirmation behavior.
+>
 > Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
 
 ## Preset gallery
@@ -59,11 +61,17 @@ Stand at floor level on a **clear, flat site**, facing into the build. You look 
     /aibuild Christmas village 100x100x48
     /aibuild help
     /aibuild help presets
+    /aibuild preview
+    /aibuild confirm
     /aibuild status
     /aibuild cancel
     /aibuild undo
 
-In-game help covers siting, presets, AI and replacement. On clients that support clickable commands, examples fill the chat input without running anything. Tab completes basic commands and help topics.
+Choose **Confirm** in chat or type **/aibuild confirm** once everyone is outside the marked volume. The preview stays at the original location when you move or turn, and expires after 60 seconds. **/aibuild preview** shows the summary again; **/aibuild cancel** discards it without edits.
+
+The **blue outline** marks outer bounds. Green dots show examples of new placements, gold dots show replacements, and red dots show clearances. The chat reports exact counts from the site check and outside coordinates. Only the requester sees the particles. Move closer to inspect more of a large site.
+
+In-game help covers siting, previews, presets, AI and replacement. Help examples fill chat without running; the preview's Confirm and Cancel buttons act on that preview only.
 
 | Family | Character | Default W×D×H | Accepted dimensions |
 |---|---|---|---|
@@ -78,12 +86,12 @@ In-game help covers siting, presets, AI and replacement. On clients that support
 
 - **Presets:** ordinary recognized commands work offline. `/aibuild imagine <brief>` can use AI to classify a brief into an existing family; it does not invent the geometry.
 - **Freeform:** `/aibuild ai seaside lighthouse with a balcony and furnished keeper's room 19x19x24` asks the model for an original block blueprint. The server sends only the supplied brief and dimensions to OpenAI. Keep private details out of the prompt. A failed or rejected model request does not fall back to a template or place blocks.
-- Freeform supports W/D 5–41 and H 4–32, defaults to 21×21×16, and caps the result at 18,000 blocks. The model returns bounded cuboids using an allowlisted palette, not server commands; the plugin validates and orders the blocks before site checking and normal layer-by-layer placement. `/aibuild replace ai <brief>` additionally requires the usual full-volume confirmation.
+- Freeform supports W/D 5–41 and H 4–32, defaults to 21×21×16, and caps the result at 18,000 blocks. The model returns bounded cuboids using an allowlisted palette, not server commands; the plugin validates and orders the blocks before the site check, preview and confirmation that precede layer-by-layer placement. `/aibuild replace ai <brief>` additionally requires the usual full-volume confirmation.
 - Freeform requires `aibuild.ai` (operators by default) and a paid OpenAI API project key on the server; ChatGPT sign-in or subscription does not supply one. Prefer passing `OPENAI_API_KEY` via the local server environment. The installed `plugins/AIBuild/config.yml` also accepts `openai.api_key` if file permissions restrict it to the server owner. Never paste a real key into chat or commit it. `openai.freeform_model` selects a model with structured-output support. Restart after setting the key.
 
 ## Progress and safeguards
 
-- **Drafting → Checking site → Building layer N/H.** Checking visits intended block positions only; zero blocks are placed in this stage. The placement bar counts confirmed world changes; it never reports invented AI percentages.
+- **Drafting → Checking site → Preview → Building layer N/H.** Checking visits the applicable positions only. There are no world edits until you confirm.
 - Only authorized, online players can build; `aibuild.use` defaults to operators. The footprint must stay in loaded chunks, inside the world height and border. An occupied target stops the operation without replacing it. Include deliberate clearance around your build; the plugin does not clear interior air or vegetation.
 - Server world access happens on the main thread. Jobs rotate through a single scheduler with count and wall-clock caps; checking can use spare operations, while placement is further limited per job. A single server/API call cannot be preempted. Limits reduce spikes; they do not promise that every tick finishes in budget.
 - Placement fires a cancellable Bukkit placement event; undo fires a break event. Blocks edited by another player/plugin are not overwritten by undo. Test third-party region protection on your own staging server; plugins that depend on actual player packets, inventory or special hooks are not guaranteed.
@@ -92,7 +100,7 @@ In-game help covers siting, presets, AI and replacement. On clients that support
 
 ## Install & configure
 
-1. Build with the Gradle wrapper: `./gradlew clean test shadowJar`. The artifact is `build/libs/ai-build-3.0.9.jar`. Plugin sources target Java 17 and Paper API 1.20.1; the WSL game smoke target is **Paper 1.21.11 on Java 21**. Use the Java version required by your Paper runtime.
+1. Build with the Gradle wrapper: `./gradlew clean test shadowJar`. The artifact is `build/libs/ai-build-3.0.10.jar`. Plugin sources target Java 17 and Paper API 1.20.1; the WSL game smoke target is **Paper 1.21.11 on Java 21**. Use the Java version required by your Paper runtime.
 2. Back up your server, place a **single** AI Build JAR in `plugins/`, then restart normally.
 3. Optionally set `OPENAI_API_KEY` in the server environment or configure `openai.api_key` and `openai.model`. Recognized designs need neither. Do not put real keys in a repository.
 4. Default limits: global 32 operations/tick, 12 placements per job/tick, 1,500 μs soft budget, two simultaneous jobs, eight player undo histories, 15-second build cooldown. Configure under `architect.*` and `build.*` in the shipped config. For an existing installation, old v2 model phases, material list and adaptive batch settings no longer govern the v3 compiler: the curated palettes and scheduler above replace them.
@@ -101,7 +109,7 @@ In-game help covers siting, presets, AI and replacement. On clients that support
 
 `ArchitectTest` checks bounds and layer order at minimum/maximum sizes, distinct palettes, geometry, gate traversal, stairs, workshop, lookout access, model-output rejection and deterministic compilation. Existing regression tests remain in the tree. The legacy network-dependent E2E task is **not** evidence for the new designer. CI/ordinary offline requests do not require a paid provider call.
 
-`tools/paper-smoke.cjs` drives a real protocol player against a disposable loopback-only flat Paper server (not a production world). Preauthorize offline player `ArchitectQA` as an operator, set cooldown to 0 and leave the provider key unset. Install `minecraft-protocol` with 26.1.2 support in an isolated test directory, then run `MC_PROTOCOL=/absolute/path/to/node_modules/minecraft-protocol FIXTURE_PORT=25647 node tools/paper-smoke.cjs`. This test intentionally edits a small volume around (0,70,0); use a new test world. It checks failure cases, updates during building, final world blocks, rotation and non-destructive undo. `tools/DumpDesign.java` exports the actual compiler output as ordered TSV if you want to inspect or render a blueprint.
+`tools/paper-smoke.cjs` drives a real protocol player against a disposable loopback-only flat Paper server (not a production world). Preauthorize offline player `ArchitectQA` as an operator, set cooldown to 0 and leave the provider key unset. Install `minecraft-protocol` with 26.1.2 support in an isolated test directory, then run `MC_PROTOCOL=/absolute/path/to/node_modules/minecraft-protocol FIXTURE_PORT=25647 node tools/paper-smoke.cjs`. This test intentionally edits a small volume around (0,70,0); use a new test world. It checks failure cases, no edits before confirmation, updates during building, final world blocks, rotation and non-destructive undo. `tools/DumpDesign.java` exports the actual compiler output as ordered TSV if you want to inspect or render a blueprint.
 
 ### Build where you stand
 Use `/aibuild replace small alpine fort 21x19x12`. The front edge starts at your position and the foundation starts one block below your feet. Review the area and changed-block count, step outside, and run `/aibuild confirm` within 60 seconds. This replaces ordinary existing blocks, including planks, and clears gaps in the bounded volume. Containers and other block entities, liquids, and world boundaries stop the preview. The normal command remains air-only. Use `/aibuild undo` before another build or server restart to restore original blocks.

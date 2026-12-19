@@ -1,4 +1,17 @@
-# Architect 3.0 local acceptance run
+# AI Build verification evidence
+
+For current behavior see the [command reference](commands.md) and [server setup](server-setup.md). The results below are fixture checks, not guarantees for every Paper release, a live OpenAI account, or production load.
+
+## 3.0.8 Christmas village
+
+The 70 × 70 × 48 default was tested with a protocol client on disposable loopback **Paper 26.1.2 build 7 with Java 25**. The release passed **88 offline JUnit tests**.
+
+- The winter preset produced 9,595 planned blocks and an 18,483-cell targeted replacement preview. The fixture verified all 16 stalls, six igloos, the rink and tree.
+- A test chest blocked replacement. A preview wrote nothing, confirmation rejected a player in the volume, and the build kept an overhead marker outside the targeted clearance.
+- Construction made 9,597 actual changes, including two safety-clearance cells. Undo restored all 9,597 with no skips.
+- The optional AI path was not tested with a live OpenAI key. Mock-provider tests covered request/response handling and invalid results. The [visual redesign preview](../README.md#christmas-village-redesign-preview) is labeled separately from this release.
+
+## Historical Architect 3.0 acceptance run
 
 Tested with no provider key, synthetic operator, empty loopback-only flat world on Paper **26.1.2-7-main@6f4b004**, Java 25, 768 MiB JVM heap. No production world, player data or credentials were used. The JAR built with Gradle 8.10.2 and Java 17 targets Paper API 1.20.1. The older API target was not separately server-tested.
 
