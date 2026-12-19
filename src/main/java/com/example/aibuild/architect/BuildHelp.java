@@ -25,7 +25,7 @@ final class BuildHelp {
                 new Hint("Keep your blocks","Normal mode never overwrites existing blocks. Build on a fresh site if you already tested this preset.",""));
             case "preview"->List.of(
                 new Hint("Inspect the plot","Blue particles mark the outer bounds. Green, gold and red dots mark examples of new, replaced and cleared blocks. The chat shows exact counts from the site check.","/aibuild preview"),
-                new Hint("Start or discard","Every build waits for confirmation. Step outside the blue box, then choose Confirm or Cancel within 60 seconds. Your movement does not shift the plot.","/aibuild confirm")),
+                new Hint("Start or discard","Every build waits for confirmation. Step outside the blue box, then choose Confirm or Cancel within 60 seconds. Your movement does not shift the plot.","/aibuild confirm"));
             case "ai"->!ai?denied():List.of(
                 new Hint("Freeform AI",key?"Ask for an original design. Include the style, a clear entrance, interior details, and size. Width/depth 5–41, height 4–32.":"AI is not configured on this server. An admin must set an OpenAI API key; presets work without one.","/aibuild ai seaside lighthouse with furnished keeper's room 19x19x24"),
                 new Hint("Imagine vs AI","Imagine interprets a brief as a preset. AI creates new geometry and never silently switches to a preset.",""));
