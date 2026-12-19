@@ -2,9 +2,27 @@
 
 A Paper plugin for watching a detailed, compact building rise in front of you. Describe the building and its bounding dimensions. The architect compiles the layout locally, checks the site, then places the **actual blocks from the ground up**. The boss bar shows what is happening. Preset builds need no API key or world-editing dependency.
 
-[Try it](#try-it) · [Preset gallery](#preset-gallery) · [Install](#install--configure)
+[Christmas village previews](#christmas-village-redesign-preview) · [Try it](#try-it) · [Preset gallery](#preset-gallery) · [Install](#install--configure)
 
 > Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
+
+## Christmas village redesign preview
+
+Two redesigned layouts from the locally tested **AI Build 3.0.9** candidate. Both preserve 16 themed stalls, six furnished igloos, the decorated tree, and an unobstructed ice rink. These are renders from the actual block plans. **The redesign is not in the current 3.0.8 build.**
+
+### Compact market · 70 × 70
+
+![Aerial render of the compact Christmas market, with the tree, stalls, igloos and rink](docs/presets/christmas-market-70-aerial.png)
+
+[Market at street level](docs/presets/christmas-market-70-street.png) · [Rink at night](docs/presets/christmas-market-70-night.png)
+
+### Alpine showcase · 100 × 100
+
+The larger layout adds two alpine lodges, a woodcutters’ yard, sleigh staging, and a larger rink.
+
+![Aerial render of the alpine showcase, with two lodges and wider snowy paths around the market and rink](docs/presets/christmas-village-showcase.png)
+
+[Market at street level](docs/presets/christmas-market-100-street.png) · [Rink at night](docs/presets/christmas-market-100-night.png)
 
 ## Preset gallery
 
