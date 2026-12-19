@@ -2,6 +2,44 @@
 
 A Paper plugin for watching a detailed, compact building rise in front of you. Describe the building and its bounding dimensions. The architect compiles the layout locally, checks the site, then places the **actual blocks from the ground up**. The boss bar shows what is happening. Preset builds need no API key or world-editing dependency.
 
+[Try it](#try-it) · [Preset gallery](#preset-gallery) · [Install](#install--configure)
+
+> Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
+
+## Preset gallery
+
+These renders show actual block layouts exported from AI Build 3.0.8. They are not AI concept images or in-game screenshots. Each command works offline on a clear, flat site.
+
+### Christmas village
+
+![Christmas village with a decorated spruce, striped market stalls, six igloos and an ice rink on a snowy square](docs/presets/christmas-village.png)
+
+`/aibuild Christmas village 70x70x48`
+
+### Alpine fort
+
+![Stone fort with four crenellated towers, a timber entrance and an open courtyard](docs/presets/alpine-fort.png)
+
+`/aibuild build a small alpine fort 21x19x12`
+
+### Desert cottage
+
+![Sandstone cottage with an acacia roof, chimney and two shrubs framing the entrance](docs/presets/desert-cottage.png)
+
+`/aibuild desert cottage 13x11x10 with a garden`
+
+### Medieval watchtower
+
+![Timber watchtower on a cobblestone base with braced posts and a covered lookout](docs/presets/medieval-watchtower.png)
+
+`/aibuild medieval watchtower 11x11x15`
+
+### Tuscan house
+
+![Tuscan house with pale walls, dark timber, a terracotta-colored brick roof and shrubs by the entrance](docs/presets/tuscan-house.png)
+
+`/aibuild Tuscan house 17x15x12 with a garden`
+
 ## Try it
 
 Stand at floor level on a **clear, flat site**, facing into the build. You look toward the front entrance; the near edge starts three blocks ahead. Dimensions are **width × depth × height**, not XYZ. The dimensions bound the entire design, including eaves, towers and chimneys.
@@ -9,6 +47,7 @@ Stand at floor level on a **clear, flat site**, facing into the build. You look 
     /aibuild build a small alpine fort 21x19x12
     /aibuild desert cottage 13x11x10 with a garden
     /aibuild medieval watchtower 11x11x15
+    /aibuild Christmas village 70x70x48
     /aibuild help
     /aibuild help presets
     /aibuild status
@@ -19,9 +58,10 @@ In-game help covers siting, presets, AI and replacement. On clients that support
 
 | Family | Character | Default W×D×H | Accepted dimensions |
 |---|---|---|---|
-| Fort | Four crenellated towers, ladder hatches, open timber gate, arrow loops, courtyard market and supply stacks | 21×19×12 | Width/depth 17–31, height 10–24 |
-| Cottage | Timber frame, glazed walls, gabled stair roof, workbench and masonry chimney | 13×11×10 | Width/depth 9–31, height 8–18 |
-| Watchtower | Tall braced supports, access ladder, railed lookout and overhanging roof | 11×11×15 | Width/depth 9–17, height 11–24 |
+| Fort | Four crenellated towers, ladder hatches, open timber gate, arrow loops, courtyard market and supply stacks | 21×19×12 | Width/depth 17–101, height 10–48 |
+| Cottage | Timber frame, glazed walls, gabled stair roof, workbench and masonry chimney | 13×11×10 | Width/depth 9–101, height 8–48 |
+| Watchtower | Tall braced supports, access ladder, railed lookout and overhanging roof | 11×11×15 | Width/depth 9–33, height 11–48 |
+| Christmas village | Decorated tree, market stalls, furnished igloos and an ice rink | 70×70×48 | Width/depth 53–101, height 25–48 |
 
 **Styles:** medieval stone/spruce, alpine dark oak/deepslate, desert sandstone/acacia. Specify the palette in your prompt, or request a garden. Explicit dimensions take precedence. An unknown concept does not silently become an unrelated building. This is a curated set of scalable architectures, not an unrestricted Minecraft artist. It does not grade hills or find a terrain-safe foundation for you. Flying players can build floating structures.
 
