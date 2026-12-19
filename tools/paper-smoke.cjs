@@ -27,9 +27,12 @@ client.on('playerJoin',async()=>{
   await cmd('execute if block -10 70 3 diamond_block run tellraw @s "OBSTACLE_SAFE"',/OBSTACLE_SAFE/);
   await cmd('setblock -10 70 3 air',/Changed|setblock.success/i);
   let b0=bars.length,pk=blockPackets,start=Date.now();
-  await cmd('aibuild small alpine fort 21x19x12',/Built alpine fort/,40000);
+  await cmd('aibuild small alpine fort 21x19x12',/Preview ready/,40000);
+  await cmd('execute if block -10 70 3 air run tellraw @s "PREVIEW_SAFE"',/PREVIEW_SAFE/);
+  start=Date.now();
+  await cmd('aibuild confirm',/Built alpine fort/,40000);
   const buildMs=Date.now()-start;
-  let count=bars.slice(b0).map(x=>x.match(/layer (\d+)\/(\d+) .*? (\d+)\/(\d+) placed/i)).filter(Boolean);
+  let count=bars.slice(b0).map(x=>x.match(/layer (\d+)\/(\d+) .*? (\d+)\/(\d+) checked or applied/i)).filter(Boolean);
   assert.ok(count.length>3,'must receive intermediate bossbar counts');assert.ok(count.some(m=>Number(m[3])>0&&Number(m[3])<Number(m[4])));
   assert.ok(new Set(count.map(m=>m[1])).size>=5,'distinct vertical layers');
   for(let i=1;i<count.length;i++)assert.ok(Number(count[i][3])>=Number(count[i-1][3]));
@@ -43,11 +46,13 @@ client.on('playerJoin',async()=>{
   await cmd('setblock -10 70 3 air',/Changed|setblock.success/i);
   await cmd('tp @s 0 70 0 90 0',/Teleported|teleport/i);
   const b1=bars.length;
-  await cmd('aibuild desert cottage 13x11x10',/Site clear/);
-  await waitFor(bars,/layer .*? [1-9]\d*\/\d+ placed/i,b1);
+  await cmd('aibuild desert cottage 13x11x10',/Preview ready/);
+  await cmd('aibuild confirm',/Confirmed/);
+  await waitFor(bars,/layer .*? [1-9]\d*\/\d+ checked or applied/i,b1);
   await cmd('aibuild cancel',/Cancelled/);
   await cmd('aibuild undo',/Undo finished/);
-  await cmd('aibuild desert cottage 13x11x10',/Built desert cottage/);
+  await cmd('aibuild desert cottage 13x11x10',/Preview ready/);
+  await cmd('aibuild confirm',/Built desert cottage/);
   // rotation 90 degrees: x=-3-z, z=x-6, west-facing entrance, roof sides point south/north.
   await cmd('execute if block -11 71 -4 crafting_table run tellraw @s "ROTATED_WORKSHOP_OK"',/ROTATED_WORKSHOP_OK/);
   await cmd('execute if block -3 76 -6 acacia_stairs[facing=south] run tellraw @s "ROTATED_ROOF_OK"',/ROTATED_ROOF_OK/);

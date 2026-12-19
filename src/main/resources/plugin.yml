@@ -1,11 +1,11 @@
 name: AIBuild
-version: 3.0.8
+version: ${version}
 main: com.example.aibuild.architect.ArchitectPlugin
 api-version: '1.20'
 commands:
   aibuild:
-    description: Draft and build a detailed, size-bounded structure on a clear site
-    usage: /aibuild <help | brief | replace brief | confirm | imagine brief | ai brief | status | cancel | undo>
+    description: Draft, preview and build a detailed, size-bounded structure
+    usage: /aibuild <help | brief | replace brief | preview | confirm | imagine brief | ai brief | status | cancel | undo>
     permission: aibuild.use
 permissions:
   aibuild.use:

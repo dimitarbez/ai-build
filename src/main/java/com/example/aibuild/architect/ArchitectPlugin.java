@@ -27,12 +27,19 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
     private ExecutorService pool; private BriefPlanner planner; private FreeformPlanner freeform;
     private int cap,perSlice,maxJobs,undoLimit,cooldown; private long budget;
     private int turn;
+    private Particle previewDust;
+    private static final Map<SitePreview.Effect,Particle.DustOptions> PREVIEW_COLORS=Map.of(
+        SitePreview.Effect.OUTLINE,new Particle.DustOptions(Color.fromRGB(70,185,255),1.3f),
+        SitePreview.Effect.PLACE,new Particle.DustOptions(Color.fromRGB(95,250,135),1.05f),
+        SitePreview.Effect.REPLACE,new Particle.DustOptions(Color.fromRGB(255,207,76),1.05f),
+        SitePreview.Effect.CLEAR,new Particle.DustOptions(Color.fromRGB(255,102,112),1.05f));
     enum Phase {PLANNING,CHECK,CONFIRM,BUILD,UNDO}
     record Change(int x,int y,int z,BlockData before,BlockData after){}
     record Record(UUID world,List<Change> changes){}
     static final class Job {
         UUID id,world; int ax,ay,az,rotation,index,checked,placed,skipped,ticks; long worst; final int[] latency=new int[6]; Phase phase=Phase.PLANNING; BossBar bar;
-        int width,height,depth; String label; List<Blueprint.Cell> cells; boolean replace,freeform,winterFootprint; int overwritten,cleared; long confirmBy; final List<BlockData> checkedStates=new ArrayList<>(); final Map<String,BlockData> palette=new HashMap<>();
+        int width,height,depth; String label; List<Blueprint.Cell> cells; boolean replace,freeform,winterFootprint; long confirmBy;
+        SitePreview preview; UUID previewId; int previewTicks,frameIndex; List<SitePreview.Dot> previewFrame=List.of(); final List<BlockData> checkedStates=new ArrayList<>(); final Map<String,BlockData> palette=new HashMap<>();
         final List<Change> changes=new ArrayList<>(); Future<?> planning;
         int[] pos(Blueprint.Cell p){
             int x=p.x()-width/2, z=p.z();
@@ -52,13 +59,15 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
         planner=new BriefPlanner(key,getConfig().getString("openai.model","gpt-4o-mini"));
         freeform=new FreeformPlanner(key,getConfig().getString("openai.freeform_model","gpt-4o-mini"));
         pool=Executors.newFixedThreadPool(maxJobs);
+        // REDSTONE was renamed DUST in newer Paper. Resolve at runtime for the declared 1.20 API.
+        try{previewDust=Particle.valueOf("DUST");}catch(IllegalArgumentException older){previewDust=Particle.valueOf("REDSTONE");}
         var command=Objects.requireNonNull(getCommand("aibuild"));
         command.setExecutor(this);
         command.setTabCompleter((sender,ignored,alias,args)->{
             if(!sender.hasPermission("aibuild.use"))return List.of();
             var choices=BuildHelp.topics(sender.hasPermission("aibuild.ai"),sender.hasPermission("aibuild.replace"));
             if(args.length==2&&args[0].equalsIgnoreCase("help"))
-                return choices.stream().filter(t->Set.of("site","presets","ai","replace").contains(t)
+                return choices.stream().filter(t->Set.of("site","presets","preview","ai","replace").contains(t)
                     &&t.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
             if(args.length!=1)return List.of();
             var first=new ArrayList<>(choices);
@@ -72,22 +81,42 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
     private int clamp(int i,int min,int max){return Math.max(min,Math.min(i,max));}
     @Override public void onDisable(){if(pool!=null)pool.shutdownNow();for(Job j:jobs.values())if(j.bar!=null)j.bar.removeAll();jobs.clear();history.clear();}
     @EventHandler public void quit(PlayerQuitEvent e){Job j=jobs.get(e.getPlayer().getUniqueId());if(j!=null)stop(j,"Stopped on disconnect.",true);}
+    @EventHandler public void worldChanged(PlayerChangedWorldEvent e){
+        Job j=jobs.get(e.getPlayer().getUniqueId());
+        if(j!=null)stop(j,"Stopped: you left the build world.",true);
+    }
     @Override public boolean onCommand(CommandSender s,Command cmd,String label,String[] args){
         if(!(s instanceof Player p)){s.sendMessage("Stand on-site and run this command as a player.");return true;}
         if(!p.hasPermission("aibuild.use")){p.sendMessage("No permission to build.");return true;}
         String prompt=String.join(" ",args).trim(); UUID id=p.getUniqueId(); Job running=jobs.get(id);
         if(prompt.equalsIgnoreCase("status")){p.sendMessage(running==null?"No active build.":running.bar.getTitle());return true;}
-        if(prompt.equalsIgnoreCase("cancel")){if(running==null)p.sendMessage("No active build.");else stop(running,"Cancelled. Use /aibuild undo to reverse placed blocks.",true);return true;}
-        if(prompt.equalsIgnoreCase("confirm")){
-            if(running==null||running.phase!=Phase.CONFIRM){p.sendMessage("No replacement preview to confirm.");return true;}
-            if(!p.hasPermission("aibuild.replace")||!p.getWorld().getUID().equals(running.world)||System.nanoTime()>=running.confirmBy){stop(running,"Replacement preview is no longer valid.",false);return true;}
-            int[] a=corner(running,false), b=corner(running,true);
-            BoundingBox area=new BoundingBox(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.min(a[2],b[2]),Math.max(a[0],b[0])+1,Math.max(a[1],b[1])+1,Math.max(a[2],b[2])+1);
+        String action=prompt.toLowerCase(Locale.ROOT);
+        if(action.equals("preview")){
+            if(running==null)p.sendMessage("No preview. Run a build brief first. /aibuild help presets");
+            else if(running.phase==Phase.CONFIRM&&System.nanoTime()<running.confirmBy)showPreview(p,running);
+            else if(running.phase==Phase.PLANNING||running.phase==Phase.CHECK)p.sendMessage("Preparing the preview. No blocks have changed.");
+            else p.sendMessage("No preview is waiting for confirmation.");
+            return true;
+        }
+        if(action.equals("cancel")||action.startsWith("cancel ")){
+            if(running==null)p.sendMessage("No active build.");
+            else if(!matchesPreviewButton(running,prompt.substring(6).trim()))p.sendMessage("That preview button is out of date. Use /aibuild preview.");
+            else stop(running,running.changes.isEmpty()?"Cancelled. No blocks changed.":"Cancelled. Use /aibuild undo to reverse placed blocks.",true);
+            return true;
+        }
+        if(action.equals("confirm")||action.startsWith("confirm ")){
+            if(running==null||running.phase!=Phase.CONFIRM){p.sendMessage("No build preview to confirm.");return true;}
+            if(!matchesPreviewButton(running,prompt.substring(7).trim())){p.sendMessage("That preview button is out of date. Use /aibuild preview.");return true;}
+            if(!permitted(p,running)||!p.getWorld().getUID().equals(running.world)||System.nanoTime()>=running.confirmBy){
+                stop(running,"Preview is no longer valid. No blocks changed.",false);return true;
+            }
+            var b=running.preview.bounds();
+            var area=new BoundingBox(b.minX(),b.minY(),b.minZ(),b.maxX()+1,b.maxY()+1,b.maxZ()+1);
             if(p.getWorld().getPlayers().stream().anyMatch(pl->pl.getGameMode()!=GameMode.SPECTATOR&&pl.getBoundingBox().overlaps(area))){
                 p.sendMessage("Someone is inside the previewed build volume. Step outside before confirming.");return true;
             }
             begin(running);progress(running);
-            p.sendMessage("Replacing the previewed area from the bottom up.");
+            p.sendMessage("Confirmed. Building in the previewed area from the bottom up.");
             return true;
         }
         if(prompt.isBlank()||prompt.equalsIgnoreCase("help")||prompt.toLowerCase(Locale.ROOT).startsWith("help ")){
@@ -162,6 +191,55 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
             }catch(Exception ex){String msg=ex instanceof IllegalArgumentException?ex.getMessage():"Could not draft this structure.";deliver(()->{if(jobs.get(id)==j)stop(j,msg,false);});}
         });return true;
     }
+    private static boolean permitted(Player p,Job j){
+        return p.hasPermission("aibuild.use")&&(!j.replace||p.hasPermission("aibuild.replace"))&&(!j.freeform||p.hasPermission("aibuild.ai"));
+    }
+    private static boolean matchesPreviewButton(Job j,String token){
+        // A bare command confirms today's preview; a button can only act on its own preview.
+        return token.isEmpty()||j.phase==Phase.CONFIRM&&j.previewId.toString().equals(token);
+    }
+    private static Component previewButton(String title,NamedTextColor color,String action,UUID id,String description){
+        return Component.text("["+title+"]",color)
+            .clickEvent(ClickEvent.runCommand("/aibuild "+action+" "+id))
+            .hoverEvent(HoverEvent.showText(Component.text(description)));
+    }
+    private void showPreview(Player p,Job j){
+        SitePreview view=j.preview;
+        long seconds=Math.max(1,TimeUnit.NANOSECONDS.toSeconds(j.confirmBy-System.nanoTime()+999_999_999L));
+        p.sendMessage(Component.text("Preview ready · "+j.label,NamedTextColor.AQUA)
+            .append(Component.text("  ("+view.bounds().coordinates()+")",NamedTextColor.GRAY)));
+        p.sendMessage(Component.text("New "+view.count(SitePreview.Effect.PLACE),NamedTextColor.GREEN)
+            .append(Component.text("  ·  Replace "+view.count(SitePreview.Effect.REPLACE),NamedTextColor.GOLD))
+            .append(Component.text("  ·  Clear "+view.count(SitePreview.Effect.CLEAR),NamedTextColor.RED))
+            .append(Component.text("  ·  No blocks changed yet",NamedTextColor.GRAY)));
+        if(previewDust!=null)
+            p.sendMessage(Component.text("Blue: outer bounds. Colored dots mark examples, not every affected block.",NamedTextColor.GRAY));
+        String scope=j.winterFootprint?"Only the designed ground, two walking layers and planned structures are affected."
+            :j.replace?"This checks the full box; ordinary blocks may be replaced or cleared."
+            :"Only planned blocks are added. Existing blocks are not overwritten.";
+        p.sendMessage(Component.text(scope,NamedTextColor.GRAY));
+        p.sendMessage(previewButton("Confirm",NamedTextColor.GREEN,"confirm",j.previewId,"Start building at the previewed location.")
+            .append(Component.space()).append(previewButton("Cancel",NamedTextColor.RED,"cancel",j.previewId,"Discard this preview without editing the world."))
+            .append(Component.text("   Step outside the box first. "+seconds+"s left. /aibuild confirm",NamedTextColor.GRAY)));
+    }
+    private void drawPreview(Job j,Player p,long deadline){
+        if(previewDust==null||j.preview==null)return;
+        try{
+            if(j.previewTicks++%SitePreview.FRAME_TICKS==0){
+                Location eye=p.getEyeLocation();
+                j.previewFrame=j.preview.frame(eye.getX(),eye.getY(),eye.getZ(),j.phase==Phase.CONFIRM);
+                j.frameIndex=0;
+            }
+            for(int i=0;i<SitePreview.POINTS_PER_TICK&&j.frameIndex<j.previewFrame.size()&&System.nanoTime()<deadline;i++){
+                var dot=j.previewFrame.get(j.frameIndex++);
+                p.spawnParticle(previewDust,dot.x(),dot.y(),dot.z(),1,0,0,0,0,PREVIEW_COLORS.get(dot.effect()));
+            }
+        }catch(RuntimeException ex){
+            // A visual compatibility problem must not invalidate a checked job or allow implicit placement.
+            previewDust=null;
+            getLogger().log(java.util.logging.Level.WARNING,"Particle preview unavailable; using the coordinate and block-count preview.",ex);
+        }
+    }
     private void showHelp(Player p,String topic){
         p.sendMessage(Component.text("AI Build · "+(topic.equalsIgnoreCase("help")?"Quick guide":topic),NamedTextColor.GOLD));
         for(var hint:BuildHelp.page(topic,p.hasPermission("aibuild.ai"),p.hasPermission("aibuild.replace"),freeform.configured())){
@@ -180,13 +258,14 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
         if(left>0){p.sendMessage("AI request cooldown: "+left+"s left. Offline presets are available.");return false;}
         lastRequest.put(id,System.currentTimeMillis());return true;
     }
-    private void begin(Job j){j.phase=Phase.BUILD;last.put(j.id,System.currentTimeMillis());}
+    private void begin(Job j){j.phase=Phase.BUILD;j.previewFrame=List.of();j.preview=null;last.put(j.id,System.currentTimeMillis());}
     private int[] corner(Job j,boolean far){
         return j.pos(far?new Blueprint.Cell(j.width-1,j.height-1,j.depth-1,"air"):new Blueprint.Cell(0,0,0,"air"));
     }
     private void ready(Job j,int width,int depth,int height,String label,int planned,List<Blueprint.Cell> cells,String intro,boolean winter){
         if(jobs.get(j.id)!=j)return;
         j.width=width;j.depth=depth;j.height=height;j.winterFootprint=winter;j.label=label;j.cells=cells;j.phase=Phase.CHECK;
+        j.preview=new SitePreview(SitePreview.Bounds.enclosing(corner(j,false),corner(j,true)),j.replace);
         var online=Bukkit.getPlayer(j.id);
         if(online!=null)online.sendMessage(intro+"Blueprint: "+label+" (width × depth × height); "+planned+" planned blocks"+(j.replace?", "+cells.size()+" site cells":"")+". Checking the site.");
         progress(j);
@@ -206,9 +285,14 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
         for(int k=0;k<n&&ops<cap&&System.nanoTime()<end;k++){
             Job j=active.get((start+k)%n);Player p=Bukkit.getPlayer(j.id);World w=Bukkit.getWorld(j.world);
             if(jobs.get(j.id)!=j)continue;
-            if(p==null||w==null||p.getWorld()!=w||!p.hasPermission("aibuild.use")||(j.replace&&!p.hasPermission("aibuild.replace"))||(j.freeform&&!p.hasPermission("aibuild.ai"))){stop(j,"Stopped: player, permission or world changed.",true);continue;}
+            if(p==null||w==null||p.getWorld()!=w||!permitted(p,j)){stop(j,"Stopped: player, permission or world changed.",true);continue;}
             if(j.phase==Phase.PLANNING)continue;
-            if(j.phase==Phase.CONFIRM){if(System.nanoTime()>=j.confirmBy)stop(j,"Replacement preview expired; nothing changed.",false);continue;}
+            if(j.phase==Phase.CONFIRM){
+                if(System.nanoTime()>=j.confirmBy)stop(j,"Preview expired. No blocks changed.",false);
+                else drawPreview(j,p,end);
+                continue;
+            }
+            if(j.phase==Phase.CHECK)drawPreview(j,p,end);
             long started=System.nanoTime();j.ticks++;
             try{
                 int writesBefore=j.placed;
@@ -242,12 +326,11 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
         int idx=j.phase==Phase.CHECK?j.checked:j.index;
         if(idx>=j.cells.size()){
             if(j.phase==Phase.CHECK){
-                if(j.replace){
-                    int[] a=corner(j,false), b=corner(j,true);
-                    j.phase=Phase.CONFIRM;j.confirmBy=System.nanoTime()+TimeUnit.SECONDS.toNanos(60);progress(j);
-                    p.sendMessage("Replace "+j.label+" at "+Arrays.toString(a)+" to "+Arrays.toString(b)+": "+j.overwritten+" blocks overwritten, "+j.cleared+" cleared. Step outside and type /aibuild confirm within 60 seconds. Nothing changed yet.");
-                    if(j.winterFootprint)p.sendMessage("Village replacement covers the snowy ground, two blocks of walking space above it, and planned structures. Other space stays untouched.");
-                }else{begin(j);progress(j);p.sendMessage("Site clear. Building bottom-up, one layer at a time.");}
+                j.phase=Phase.CONFIRM;
+                j.previewId=UUID.randomUUID();
+                j.confirmBy=System.nanoTime()+TimeUnit.SECONDS.toNanos(SitePreview.LIFETIME_SECONDS);
+                j.previewTicks=0;
+                progress(j);showPreview(p,j);
             }else stop(j,"Built "+j.label+": "+j.placed+" blocks changed. /aibuild undo",true);
             return;
         }
@@ -256,16 +339,13 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
         Block b=w.getBlockAt(x,y,z);
         BlockData old=b.getBlockData();
         if(!PlacementPolicy.canPlace(old.getMaterial(),j.replace)||(j.replace&&!old.getMaterial().isAir()&&(b.getState() instanceof TileState||b.isLiquid()||(old instanceof org.bukkit.block.data.Waterlogged wl&&wl.isWaterlogged())))){
-            stop(j,(j.replace?"Won't replace "+old.getMaterial().getKey().getKey()+" at ":"Site occupied at ")+x+" "+y+" "+z+". /aibuild undo restores any partial build.",true);return;
+            stop(j,(j.replace?"Won't replace "+old.getMaterial().getKey().getKey()+" at ":"Site occupied at ")+x+" "+y+" "+z
+                +(j.phase==Phase.CHECK?". No blocks changed.":". /aibuild undo restores any partial build."),true);return;
         }
         var data=j.palette.computeIfAbsent(cell.data(),s->{BlockData v=Bukkit.createBlockData("minecraft:"+s);v.rotate(StructureRotation.values()[j.rotation]);return v;});
         if(j.phase==Phase.CHECK){
-            if(j.replace){
-                j.checkedStates.add(old);
-                if(!old.getMaterial().isAir()&&!old.equals(data)){
-                    if(data.getMaterial().isAir())j.cleared++;else j.overwritten++;
-                }
-            }
+            if(j.replace)j.checkedStates.add(old);
+            j.preview.record(SitePreview.difference(old.getMaterial().isAir(),data.getMaterial().isAir(),old.equals(data)),x,y,z);
             j.checked++;return;
         }
         if(j.replace&&!old.equals(j.checkedStates.get(idx))){
@@ -273,7 +353,7 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
         }
         if(j.replace&&(old.equals(data)||(old.getMaterial().isAir()&&data.getMaterial().isAir()))){j.index++;return;}
         boolean replacing=!old.getMaterial().isAir();
-        if((j.replace||j.freeform)&&data.getMaterial().isSolid()&&overlapsPlayer(b)){
+        if(data.getMaterial().isSolid()&&overlapsPlayer(b)){
             stop(j,"A player is inside the build footprint. Step aside and use /aibuild undo before retrying.",true);return;
         }
         if(replacing){
@@ -303,7 +383,7 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
     }
     private void progress(Job j){
         if(j.phase==Phase.PLANNING)return;
-        if(j.phase==Phase.CONFIRM){j.bar.setTitle("Ready to replace · /aibuild confirm or cancel");j.bar.setProgress(1);return;}
+        if(j.phase==Phase.CONFIRM){j.bar.setColor(BarColor.BLUE);j.bar.setTitle("Preview · /aibuild confirm or cancel");j.bar.setProgress(1);return;}
         int total=j.phase==Phase.UNDO?j.changes.size():j.cells.size();int done;
         String title;
         if(j.phase==Phase.UNDO){done=total-1-j.index;title="Undo: "+done+"/"+total;}

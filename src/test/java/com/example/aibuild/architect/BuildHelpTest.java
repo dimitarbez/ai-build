@@ -16,7 +16,9 @@ class BuildHelpTest {
         assertFalse(BuildHelp.topics(false,false).contains("ai"));
         assertFalse(BuildHelp.topics(false,false).contains("replace"));
         assertTrue(BuildHelp.page("AI",false,false,true).get(0).detail().contains("permission"));
-        assertTrue(BuildHelp.topics(true,true).contains("confirm"));
+        assertTrue(BuildHelp.topics(false,false).contains("confirm"));
+        assertTrue(BuildHelp.topics(false,false).contains("preview"));
+        assertTrue(BuildHelp.page("preview",false,false,false).stream().anyMatch(h->h.detail().contains("60 seconds")));
     }
     @Test void aiHintsDistinguishProviderAvailability(){
         assertTrue(BuildHelp.page("ai",true,false,false).get(0).detail().contains("not configured"));
