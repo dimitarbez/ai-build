@@ -8,13 +8,21 @@ A Paper plugin for watching a detailed, compact building rise in front of you. D
 
 ## Preset gallery
 
-These renders show actual block layouts exported from AI Build 3.0.8. They are not AI concept images or in-game screenshots. Each command works offline on a clear, flat site.
+These renders show actual block layouts exported from AI Build. They are not AI concept images or in-game screenshots. Each command works offline on a clear, flat site.
 
 ### Christmas village
 
-![Christmas village with a decorated spruce, striped market stalls, six igloos and an ice rink on a snowy square](docs/presets/christmas-village.png)
+**Compact market · 70 × 70:** sixteen stalls, six furnished igloos, a decorated spruce, and a full ice rink within a tighter walk.
 
-`/aibuild Christmas village 70x70x48`
+![Aerial preview of the compact 70 × 70 Christmas market](docs/presets/christmas-village.png)
+
+`/aibuild Christmas village 70x70x48` · [Stalls at street level](docs/presets/christmas-market-70-street.png) · [Skating rink at night](docs/presets/christmas-market-70-night.png)
+
+**Alpine showcase · 100 × 100:** the same attractions plus two alpine lodges, a woodcutters’ yard, a sleigh staging area, and a terrace by the rink.
+
+![Aerial preview of the 100 × 100 alpine Christmas village](docs/presets/christmas-village-showcase.png)
+
+`/aibuild Christmas village 100x100x48` · [Stalls at street level](docs/presets/christmas-market-100-street.png) · [Rink and tree at night](docs/presets/christmas-market-100-night.png)
 
 ### Alpine fort
 
@@ -48,6 +56,7 @@ Stand at floor level on a **clear, flat site**, facing into the build. You look 
     /aibuild desert cottage 13x11x10 with a garden
     /aibuild medieval watchtower 11x11x15
     /aibuild Christmas village 70x70x48
+    /aibuild Christmas village 100x100x48
     /aibuild help
     /aibuild help presets
     /aibuild status
@@ -83,7 +92,7 @@ In-game help covers siting, presets, AI and replacement. On clients that support
 
 ## Install & configure
 
-1. Build with the Gradle wrapper: `./gradlew clean test shadowJar`. The artifact is `build/libs/ai-build-3.0.8.jar`. Plugin sources target Java 17 and Paper API 1.20.1; the WSL game smoke target is **Paper 1.21.11 on Java 21**. Use the Java version required by your Paper runtime.
+1. Build with the Gradle wrapper: `./gradlew clean test shadowJar`. The artifact is `build/libs/ai-build-3.0.9.jar`. Plugin sources target Java 17 and Paper API 1.20.1; the WSL game smoke target is **Paper 1.21.11 on Java 21**. Use the Java version required by your Paper runtime.
 2. Back up your server, place a **single** AI Build JAR in `plugins/`, then restart normally.
 3. Optionally set `OPENAI_API_KEY` in the server environment or configure `openai.api_key` and `openai.model`. Recognized designs need neither. Do not put real keys in a repository.
 4. Default limits: global 32 operations/tick, 12 placements per job/tick, 1,500 μs soft budget, two simultaneous jobs, eight player undo histories, 15-second build cooldown. Configure under `architect.*` and `build.*` in the shipped config. For an existing installation, old v2 model phases, material list and adaptive batch settings no longer govern the v3 compiler: the curated palettes and scheduler above replace them.
@@ -103,4 +112,9 @@ Try `/aibuild replace Tuscan house 17x15x12 with a garden` for warm plaster, a c
 Forts and houses can reach 101 × 101 × 48 blocks; watchtowers can reach 33 × 33 × 48. Large builds need loaded chunks and a clear site. Full-volume replacement is capped at 100,000 site cells, even if a blueprint is sparse. The Christmas village instead uses targeted replacement. Use the normal command on a larger clear site. Large jobs place blocks progressively and can take several minutes.
 
 ### Christmas village
-Run `/aibuild Christmas village 70x70x48` on a flat, clear site to build a decorated central spruce, gift displays and candy canes, red-and-green market stalls, furnished igloos, and an ice rink set into a continuous snowy base. Stand facing the intended entrance and keep nearby chunks loaded. The regular command is air-only. Use `/aibuild replace Christmas village 70x70x48` to preview replacing the snowy ground, two blocks of walking space above it, and the planned structures. Other space stays untouched; the full bounding box is not cleared. Use `/aibuild status`, `/aibuild cancel` or `/aibuild undo` as needed. The default is 70×70×48. A smaller plan starts at 53×53×25, and a larger site can still use 101×101×48. No API key is needed.
+
+Use **`/aibuild Christmas village`** for the default compact **70 × 70 × 48** village, or **`/aibuild Christmas village 100x100x48`** for the alpine showcase. Both include sixteen individually decorated market stalls, a central tree, six furnished igloos and an open skating rink. The dimensions include the ground layer, star and border scenery. No API key or resource pack is needed.
+
+Pick a flat site, face into the build, and make sure every chunk in the footprint is loaded. The normal command is air-only: stand with your feet level with where you want the foundation. With **`/aibuild replace Christmas village 70x70x48`** (or `100x100x48`), the entrance starts where you stand and the floor is one block below your feet. The preview covers the designed ground, two layers of walking clearance and the actual structures, not the whole sky box. Step outside and use `/aibuild confirm` to begin. Containers and other protected blocks stop the preview. Use `/aibuild status`, `/aibuild cancel`, or `/aibuild undo` as needed. Smaller legacy layouts remain available starting at `53x53x25`.
+
+The gallery uses the same exported block plan in daylight and simulated night lighting. The preset never changes the server’s time of day.

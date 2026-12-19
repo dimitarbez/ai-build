@@ -10,3 +10,16 @@ Tested with no provider key, synthetic operator, empty loopback-only flat world 
 - For the fort, 180/182 completed non-final scheduler slices measured ≤3 ms, one was 3–10 ms, one **52.512 ms**. P95 ≤3 ms, not zero-lag; cold startup, Paper callbacks and JVM/OS pauses cannot be preempted. Cottage: 51 measured slices, max 1.876 ms. These are elapsed plugin slice timings, not whole-server MSPT or a production load test. Old plugin was inspected, not benchmarked head-to-head.
 - The live-model path was not sent to OpenAI. Tests exercised structured output parsing and explicit dimension/palette constraints offline. The local catalog has three families; unsupported concepts are reported honestly.
 - Fixture driver: `tools/paper-smoke.cjs`. Code path / output is also reproducible offline with `tools/DumpDesign.java`.
+
+## Alpine Christmas villages (3.0.9)
+
+The 70 × 70 × 48 compact build remains the default; the 100 × 100 × 48 showcase is an explicit size. Each has sixteen individually stocked stalls, six furnished igloos, a full rink with two concessions, and the decorated tree. The larger layout adds lodges, workyards and a rink-side terrace. Layouts smaller than 70 × 70 use the earlier generator.
+
+| Runtime fixture | Planned design blocks | Targeted replacement cells | Actual writes and restored blocks |
+| --- | ---: | ---: | ---: |
+| 70 × 70 × 48, default orientation | 12,718 | 19,890 | 12,720 |
+| 100 × 100 × 48, east-facing | 21,125 | 36,944 | 21,127 |
+
+- All 88 offline JUnit tests passed. Regression coverage includes plot bounds, ground-connected details, lantern support, navigable routes, sixteen distinct merchandise pairs, six accessible igloos, and skating clearance.
+- On a disposable **Paper 26.1.2 build 7 / Java 25** server, Paper parsed and round-tripped 195 distinct block states across the four tested sizes and all four cardinal rotations. A Minecraft protocol client ran both target builds via the normal replacement commands. The fixture checked container protection, no changes before confirmation, occupied-volume rejection, exact placed block data, and complete undo. Fixture-only scheduler limits were raised to shorten the functional test, not to measure production performance.
+- Two review passes used aerial, street-level and simulated-night renders of the actual compiled blueprints with vanilla textures. The night preview lighting is illustrative. Layered snow near bright emitters uses permanent pale trim to avoid melting; ordinary snow remains elsewhere. The preset does not set the time, add entities, or write container inventories.

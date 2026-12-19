@@ -7,6 +7,8 @@ class BuildHelpTest {
     @Test void presetsAndSiteContainUsableAdvice(){
         assertTrue(BuildHelp.page("presets",false,false,false).stream()
             .anyMatch(h->h.example().equals("/aibuild Christmas village 70x70x48")));
+        assertTrue(BuildHelp.page("presets",false,false,false).stream()
+            .anyMatch(h->h.example().equals("/aibuild Christmas village 100x100x48")));
         assertTrue(BuildHelp.page("site",false,false,false).stream()
             .anyMatch(h->h.detail().contains("entrance faces back toward you")));
     }
