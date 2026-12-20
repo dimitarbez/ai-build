@@ -80,7 +80,7 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
             if(args.length!=1)return List.of();
             var first=new ArrayList<>(choices);
             first.removeAll(List.of("site","presets"));
-            first.addAll(List.of("Christmas","Tuscan","fort","prison","watchtower","imagine"));
+            first.addAll(List.of("Christmas","Tuscan","fort","prison","municipality","watchtower","imagine"));
             return first.stream().filter(t->t.toLowerCase(Locale.ROOT).startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         });
         getServer().getPluginManager().registerEvents(this,this);
@@ -189,7 +189,7 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
                 if(remote){
                     try{d=planner.plan(brief);}
                     catch(InterruptedException ex){Thread.currentThread().interrupt();return;}
-                    catch(Exception ex){if(!recognized)throw new IllegalArgumentException("AI could not map that brief. Try a fort, cottage, watchtower or Christmas village.");d=Design.parse(brief,null,null,null);note="AI unavailable; using the recognized local design. ";}
+                    catch(Exception ex){if(!recognized)throw new IllegalArgumentException("AI could not map that brief. Try a fort, cottage, municipality, prison, watchtower or Christmas village.");d=Design.parse(brief,null,null,null);note="AI unavailable; using the recognized local design. ";}
                 }else d=Design.parse(brief,null,null,null);
                 List<Blueprint.Cell> blueprint=Blueprint.compile(d).cells();
                 List<Blueprint.Cell> cells=replace?PlacementPolicy.volume(d,blueprint):blueprint;

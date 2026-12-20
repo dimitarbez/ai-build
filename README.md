@@ -50,6 +50,14 @@ These renders show actual block layouts exported from AI Build. They are not AI 
 
 `/aibuild Tuscan house 17x15x12 with a garden`
 
+### Palazzo Civico • Italian town hall
+
+![Palazzo Civico: copper-capped clock tower, vaulted loggia and public piazza](docs/presets/municipality.png)
+
+`/aibuild municipality` · **33×31×25** · [Inside the council chamber](docs/presets/municipality-council.png)
+
+Walk through the double doors to the registry and planning counters. Behind them, the records office has usable barrels and a lectern; the east stairs lead to the council chamber and public gallery. The service bell rings, the workstations open, and players can fill their own records and books. No economy or government plugin is needed.
+
 ### Stonegate Prison
 
 **Compact (35 × 43 × 19)**

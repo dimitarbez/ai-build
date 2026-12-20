@@ -4,11 +4,12 @@ import java.util.regex.*;
 
 /** Plain-Java, bounded architectural brief. Dimensions are width x depth x height. */
 public record Design(Kind kind, Style style, int width, int depth, int height, boolean garden) {
-    public enum Kind {FORT, COTTAGE, WATCHTOWER, WINTER_VILLAGE, PRISON}
+    public enum Kind {FORT, COTTAGE, WATCHTOWER, WINTER_VILLAGE, PRISON, MUNICIPALITY}
     public enum Style {MEDIEVAL, ALPINE, DESERT, TUSCAN}
     private static final Pattern SIZE=Pattern.compile("(?i)(?<![\\w.-])(\\d{1,6})\\s*[x×]\\s*(\\d{1,6})\\s*[x×]\\s*(\\d{1,6})(?![\\w.-])");
     public Design {
         if(kind==null || style==null) throw new IllegalArgumentException("Choose a family and a style.");
+        if(kind==Kind.MUNICIPALITY&&(width!=33||depth!=31||height!=25))throw new IllegalArgumentException("Municipality uses a fixed 33x31x25 design (W x D x H).");
         int mw=kind==Kind.PRISON?35:kind==Kind.WINTER_VILLAGE?53:kind==Kind.FORT?17:9;
         int md=kind==Kind.PRISON?43:mw;
         int mh=kind==Kind.PRISON?19:kind==Kind.WINTER_VILLAGE?25:kind==Kind.FORT?10:kind==Kind.COTTAGE?8:11;
@@ -20,6 +21,7 @@ public record Design(Kind kind, Style style, int width, int depth, int height, b
     public static Kind family(String s){
         if(s.matches(".*\\b(christmas village|christmas market|christmas tree|xmas village|xmas market|xmas tree|winter village|winter market|holiday village|holiday market)\\b.*"))
             return Kind.WINTER_VILLAGE;
+        if(s.matches(".*\\b(municipality|municipal hall|municipal building|city hall|town hall|civic hall|palazzo civico)\\b.*"))return Kind.MUNICIPALITY;
         if(s.matches(".*\\b(prison|penitentiary|jail|gaol)\\b.*"))return Kind.PRISON;
         if(s.matches(".*\\b(fort|fortress|castle|stronghold|keep)\\b.*"))return Kind.FORT;
         if(s.matches(".*\\b(cottage|cabin|house|lodge|chalet)\\b.*"))return Kind.COTTAGE;
@@ -29,14 +31,15 @@ public record Design(Kind kind, Style style, int width, int depth, int height, b
     public static Design parse(String raw,Kind suggested,Style palette,Boolean planted){
         String s=raw.toLowerCase(Locale.ROOT); Kind k=family(s);
         if(k==null)k=suggested;
-        if(k==null)throw new IllegalArgumentException("Choose a fort, cottage, watchtower, prison or Christmas village; e.g. /aibuild small alpine fort 21x19x12.");
+        if(k==null)throw new IllegalArgumentException("Choose a fort, cottage, watchtower, municipality, prison or Christmas village; e.g. /aibuild small alpine fort 21x19x12.");
         Style t=s.matches(".*\\b(tuscan|tuscany|italian farmhouse)\\b.*")?Style.TUSCAN:s.matches(".*\\b(desert|sandstone|oasis)\\b.*")?Style.DESERT:s.matches(".*\\b(alpine|snowy|snow|taiga)\\b.*")?Style.ALPINE:s.matches(".*\\b(medieval|stone)\\b.*")?Style.MEDIEVAL:palette==null?Style.MEDIEVAL:palette;
         if(k==Kind.WINTER_VILLAGE)t=Style.ALPINE;
         if(k==Kind.PRISON)t=Style.MEDIEVAL;
-        int[] dims=switch(k){case FORT->new int[]{21,19,12};case COTTAGE->new int[]{13,11,10};case WATCHTOWER->new int[]{11,11,15};case WINTER_VILLAGE->new int[]{70,70,48};case PRISON->new int[]{35,43,19};};
+        if(k==Kind.MUNICIPALITY)t=Style.TUSCAN;
+        int[] dims=switch(k){case FORT->new int[]{21,19,12};case COTTAGE->new int[]{13,11,10};case WATCHTOWER->new int[]{11,11,15};case WINTER_VILLAGE->new int[]{70,70,48};case PRISON->new int[]{35,43,19};case MUNICIPALITY->new int[]{33,31,25};};
         boolean large=s.matches(".*\\b(large|grand)\\b.*");
         if(k==Kind.PRISON&&(large||s.matches(".*\\bshowcase\\b.*")))dims=new int[]{51,63,24};
-        else if(k!=Kind.WINTER_VILLAGE&&large){dims[0]+=4;dims[1]+=4;dims[2]+=2;}
+        else if(k!=Kind.MUNICIPALITY&&k!=Kind.WINTER_VILLAGE&&large){dims[0]+=4;dims[1]+=4;dims[2]+=2;}
         Matcher m=SIZE.matcher(s);
         if(m.find()){
             for(int i=0;i<3;i++)dims[i]=Integer.parseInt(m.group(i+1));
@@ -45,5 +48,5 @@ public record Design(Kind kind, Style style, int width, int depth, int height, b
         } else if(s.matches(".*[0-9]\\s*[x×].*")||s.matches(".*\\b[0-9]+\\b.*"))throw new IllegalArgumentException("Supply all dimensions as width x depth x height, e.g. 21x19x12.");
         return new Design(k,t,dims[0],dims[1],dims[2],!s.matches(".*\\b(no garden|without (a )?garden|bare)\\b.*") && (s.matches(".*\\b(garden|overgrown|ivy|lush)\\b.*")||Boolean.TRUE.equals(planted)));
     }
-    public String label(){return (kind==Kind.WINTER_VILLAGE?"Christmas village":kind==Kind.PRISON?"Stonegate Prison":style.name().toLowerCase(Locale.ROOT)+" "+kind.name().toLowerCase(Locale.ROOT))+" "+width+"×"+depth+"×"+height;}
+    public String label(){return (kind==Kind.WINTER_VILLAGE?"Christmas village":kind==Kind.PRISON?"Stonegate Prison":kind==Kind.MUNICIPALITY?"Palazzo Civico":style.name().toLowerCase(Locale.ROOT)+" "+kind.name().toLowerCase(Locale.ROOT))+" "+width+"×"+depth+"×"+height;}
 }
