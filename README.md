@@ -4,7 +4,7 @@ A Paper plugin for watching a detailed, compact building rise in front of you. D
 
 [Try it](#try-it) · [Preset gallery](#preset-gallery) · [Commands](docs/commands.md) · [Server setup](docs/server-setup.md) · [Verification](docs/verification.md)
 
-> This branch describes 3.0.15. Servers on older versions have different confirmation behavior.
+> This branch describes 3.0.16. Servers on older versions have different confirmation behavior.
 >
 > Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
 
