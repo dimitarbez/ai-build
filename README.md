@@ -4,7 +4,7 @@ A Paper plugin for watching a detailed, compact building rise in front of you. D
 
 [Try it](#try-it) · [Preset gallery](#preset-gallery) · [Commands](docs/commands.md) · [Server setup](docs/server-setup.md) · [Verification](docs/verification.md)
 
-> This branch describes 3.0.14. Servers on older versions have different confirmation behavior.
+> This branch describes 3.0.15. Servers on older versions have different confirmation behavior.
 >
 > Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
 
@@ -49,6 +49,12 @@ These renders show actual block layouts exported from AI Build. They are not AI 
 ![Tuscan house with pale walls, dark timber, a terracotta-colored brick roof and shrubs by the entrance](docs/presets/tuscan-house.png)
 
 `/aibuild Tuscan house 17x15x12 with a garden`
+
+### Casa del Limone · Ligurian seaside villa
+
+A pale apricot holiday home with green shutters, a tiled roof, a sea-facing loggia, a small courtyard fountain and a vine-trained pergola for dinner outside. Inside are a working galley, a reading nook and a double bedroom with its own balcony. The garden, roof overhangs and courtyard all fit the fixed 20×20 plot.
+
+`/aibuild seaside villa` · 20×20×14 · offline, no API key. Face inland from the shore to put the entrance and terrace toward the water; the preset does not create an ocean.
 
 ### Palazzo Civico • Italian town hall
 
@@ -98,6 +104,7 @@ In-game help covers siting, previews, presets, AI and replacement. Help examples
 | Family | Character | Default W×D×H | Accepted dimensions |
 |---|---|---|---|
 | Fort | Four crenellated towers, ladder hatches, open timber gate, arrow loops, courtyard market and supply stacks | 21×19×12 | Width/depth 17–101, height 10–48 |
+| Ligurian seaside villa | Two furnished floors, loggia, pergola and coastal garden | 20×20×14 | Fixed |
 | Cottage | Timber frame, glazed walls, gabled stair roof, workbench and masonry chimney | 13×11×10 | Width/depth 9–101, height 8–48 |
 | Watchtower | Tall braced supports, access ladder, railed lookout and overhanging roof | 11×11×15 | Width/depth 9–33, height 11–48 |
 | Christmas village | Decorated tree, market stalls, furnished igloos and an ice rink | 70×70×48 | Width/depth 53–101, height 25–48 |

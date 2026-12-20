@@ -1,6 +1,6 @@
 # AI Build command reference
 
-This guide describes **3.0.14**. Earlier server installations may use a different confirmation workflow. Commands are run by a player **in game**, not from the server console.
+This guide describes **3.0.15**. Earlier server installations may use a different confirmation workflow. Commands are run by a player **in game**, not from the server console.
 
 ## First build
 
@@ -40,6 +40,7 @@ One explicit size takes precedence over defaults. Use `21x19x12` or `21×19×12`
 |---|---:|---|---|
 | Fort | 21×19×12 | 17–101; 10–48 | `/aibuild alpine fort 21x19x12` |
 | Cottage | 13×11×10 | 9–101; 8–48 | `/aibuild Tuscan house 17x15x12 with a garden` |
+| Ligurian seaside villa | 20×20×14 | Fixed | `/aibuild seaside villa` |
 | Palazzo Civico (municipality) | 33×31×25 | Fixed | `/aibuild municipality` |
 | Stonegate Prison | 35×43×19 | W 35–65, D 43–77; H 19–32 | `/aibuild prison` |
 | Watchtower | 11×11×15 | 9–33; 11–48 | `/aibuild medieval watchtower 11x11x15` |
@@ -47,6 +48,7 @@ One explicit size takes precedence over defaults. Use `21x19x12` or `21×19×12`
 
 - **Fort:** fort, fortress, castle, stronghold or keep.
 - **Cottage:** cottage, cabin, house, lodge or chalet. Try a desert cottage for sandstone/acacia or a Tuscan house for brick roofing and a furnished interior.
+- **Ligurian seaside villa:** `seaside villa`, `coastal villa` or `Casa del Limone`. A furnished two-story Italian home, balcony, pergola and courtyard. Its 20×20 footprint includes the landscaping. Face inland to turn the terrace toward the sea. Normal preview, confirm, replace and undo behavior applies. Explicit `20x20` and `20x20x14` are accepted.
 - **Palazzo Civico:** use `municipality`, `city hall`, `town hall`, `municipal hall`, `municipal building`, `civic hall` or `palazzo civico`. The ground-floor public desks and records office have step-free access; the east staircase leads to the furnished council chamber. The bell, working storage and workstations are vanilla mechanics, not a voting, economy or permissions system.
 - **Stonegate Prison:** prison, penitentiary, jail or gaol. The default has eight furnished cells, two floors, an intake gatehouse with a bell, four corner lookouts, service yards, a refectory, and an infirmary. The original `/aibuild large prison` is **51×63×24** and has sixteen cells. Custom designs smaller than 43 blocks wide, 55 deep, or 22 high use the compact floor plan. Corridor levers toggle individual iron doors; the timber gates are opened by hand. Supplies arrive empty: players can use the vanilla beds, barrels, cooker and brewing stand. It is a role-play build, not player moderation or a region lock.
 - **Watchtower:** tower, watchtower or lookout.

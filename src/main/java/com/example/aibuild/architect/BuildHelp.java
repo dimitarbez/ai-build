@@ -16,6 +16,7 @@ final class BuildHelp {
             case "presets"->List.of(
                 new Hint("Christmas village (compact)","70 × 70: sixteen market stalls, six furnished igloos, a decorated central tree and an ice rink. This is the default.","/aibuild Christmas village 70x70x48"),
                 new Hint("Christmas village (showcase)","100 × 100: wider winter grounds and more room between attractions. Both sizes need a flat site with loaded chunks.","/aibuild Christmas village 100x100x48"),
+                new Hint("Ligurian seaside villa","20 × 20 including gardens: a cozy coastal home with furnished rooms, a working kitchen, sea-facing balcony and vine-covered dining pergola.","/aibuild seaside villa"),
                 new Hint("Tuscan house","Brick roof, kitchen, seating and sleeping nook. Add “with a garden” for planting.","/aibuild Tuscan house 17x15x12 with a garden"),
                 new Hint("Alpine fort","Four towers, gate, walkway and courtyard market.","/aibuild alpine fort 21x19x12"),
                 new Hint("Palazzo Civico","33 × 31 × 25 Italian town hall: public desks, records office, council chamber and a bell tower.","/aibuild municipality"),
@@ -38,7 +39,7 @@ final class BuildHelp {
                 new Hint("Volume cap","Replace checks at most 500,000 cells, including empty space between village buildings. Use a backup for anything valuable.",""));
             case "help",""->{
                 var out=new ArrayList<>(List.of(
-                    new Hint("Presets","See the village, house, fort, town hall, prison and tower, with commands you can edit before running.","/aibuild help presets"),
+                    new Hint("Presets","See the village, house, seaside villa, fort, town hall, prison and tower, with commands you can edit before running.","/aibuild help presets"),
                     new Hint("Site and orientation","Find out where to stand and how to size the build.","/aibuild help site"),
                     new Hint("Preview first","Check the highlighted area and counts before starting any build.","/aibuild help preview"),
                     new Hint("Progress and undo","Use /aibuild status to check progress, /aibuild cancel to stop, and /aibuild undo to reverse your latest build. Undo is cleared on restart.","/aibuild status")));
