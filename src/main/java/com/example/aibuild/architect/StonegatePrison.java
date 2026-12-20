@@ -146,11 +146,12 @@ final class StonegatePrison {
         // Three manual timber gates under a curved, lamp-lit arch. No electrical dependency.
         for(int x=c-2;x<=c+2;x++){
             if(Math.abs(x-c)==2){
-                p(x,1,2,"andesite_wall"); p(x,2,2,CARVED);
+                p(x,1,2,x<c?"andesite_wall[east=tall]":"andesite_wall[west=tall]"); p(x,2,2,CARVED);
                 p(x,3,2,"stone_brick_stairs[facing="+(x<c?"east":"west")+",half=top]");
                 p(x,4,2,CARVED);
             }else{
-                p(x,1,2,"dark_oak_fence_gate[facing=north]");
+                // Start in the state vanilla settles on for use from the approach.
+                p(x,1,2,"dark_oak_fence_gate[facing=south,in_wall="+(x!=c)+"]");
                 p(x,4,2,grille(true));
             }
             p(x,5,1,"deepslate_tile_slab[type=top]");

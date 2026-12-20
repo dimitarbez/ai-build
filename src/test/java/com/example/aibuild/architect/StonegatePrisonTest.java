@@ -57,6 +57,14 @@ class StonegatePrisonTest {
             assertEquals("cauldron",b.at(C+side*10,y,end-1));
         }
     }
+    @Test void gatewayStartsWithTheSettledGateAndMasonryStates() {
+        var b=Blueprint.compile(DEFAULT);
+        assertEquals("andesite_wall[east=tall]",b.at(C-2,1,2));
+        assertEquals("andesite_wall[west=tall]",b.at(C+2,1,2));
+        for(int x=C-1;x<=C+1;x++)
+            assertEquals("dark_oak_fence_gate[facing=south,in_wall="+(x!=C)+"]",b.at(x,1,2));
+    }
+
     private static String masonryClass(String s) {
         return s.endsWith("stone_bricks")?"stone_bricks":s;
     }
