@@ -40,7 +40,9 @@ These renders show actual block layouts exported from AI Build. They are not AI 
 
 ### Bitola kafana
 
-`/aibuild kafana` · **28×24×12.** A Macedonian courtyard tavern inspired by Bitola: follow the cobbled lane past the česma into a timber gallery, a warm dining hall with woven geometric kilims, a barrel bar and a musicians’ nook. Dine under the grape arbour or bring ingredients for the working smoker. Storage, the hearth and the jukebox are usable vanilla blocks; players supply food, fuel and music discs.
+![Bitola kafana with a clay-tile hip roof, timber porch and vine-covered courtyard](docs/presets/bitola-kafana.png)
+
+`/aibuild kafana` · **28×24×12.** A Macedonian courtyard tavern inspired by Bitola: follow the cobbled lane past the česma into a timber gallery, a warm dining hall with woven geometric kilims, a barrel bar and a musicians’ nook. Dine under the grape arbour or bring ingredients for the working smoker. Storage, the hearth and the jukebox are usable vanilla blocks; players supply food, fuel and music discs. [Inside the dining room](docs/presets/bitola-kafana-dining.png) · [Bar and woven rug](docs/presets/bitola-kafana-bar.png).
 
 ### Medieval watchtower
 

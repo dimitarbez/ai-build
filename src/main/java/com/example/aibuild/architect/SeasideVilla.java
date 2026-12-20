@@ -102,7 +102,7 @@ final class SeasideVilla {
         // End caps and raised terracotta ridge. A single flue heats the kitchen.
         for(int z:new int[]{12,13})lineX(2,15,13,z,"brick_slab");
         column(5,15,9,12,"bricks");p(5,13,15,"brick_wall");
-        
+
     }
     private void loggia(){
         for(int x=3;x<=8;x++)for(int z=5;z<=7;z++)p(x,5,z,"smooth_sandstone");

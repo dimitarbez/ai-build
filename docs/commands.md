@@ -56,7 +56,7 @@ One explicit size takes precedence over defaults. Use `21x19x12` or `21×19×12`
 - **Watchtower:** tower, watchtower or lookout.
 - **Christmas village:** Christmas village/market/tree, Xmas village/market/tree, winter village/market, holiday village/market. Use an explicit size to change the footprint. Choose the compact `70x70x48` or alpine `100x100x48` layout. Both contain the market stalls, tree, igloos and ice rink.
 
-Medieval, alpine and desert select supported palettes; Tuscan is designed for cottages. `with a garden` adds plants where the preset supports them. `no garden`, `without a garden` and `bare` disable that option. Without a size, `large` or `grand` adds 4 to width/depth and 2 to height for forts, cottages and watchtowers; for a prison it selects the original 51×63×24 variant. The municipality, Stonegate Prison and the winter village use their own fixed palettes.
+Medieval, alpine and desert select supported palettes; Tuscan is designed for cottages. `with a garden` adds plants where the preset supports them. `no garden`, `without a garden` and `bare` disable that option. Without a size, `large` or `grand` adds 4 to width/depth and 2 to height for forts, cottages and watchtowers; for a prison it selects the original 51×63×24 variant. The seaside villa, municipality, kafana, Stonegate Prison and winter village each use their own palette.
 
 ## Replace and undo
 
