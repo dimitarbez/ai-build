@@ -22,6 +22,7 @@ final class BuildHelp {
                 new Hint("Palazzo Civico","33 × 31 × 25 Italian town hall: public desks, records office, council chamber and a bell tower.","/aibuild municipality"),
                 new Hint("Stonegate Prison (compact)","35 × 43 × 19: eight furnished cells with working locks, climbable watchtowers, kitchen, infirmary and exercise yard.","/aibuild prison"),
                 new Hint("Stonegate Prison (large)","51 × 63 × 24: sixteen furnished cells and larger grounds.","/aibuild large prison"),
+                new Hint("Bitola kafana","28 × 24 × 12: Macedonian courtyard tavern with a timber porch, grape arbour, kilims, working kitchen, barrel bar and musicians’ nook.","/aibuild kafana"),
                 new Hint("Watchtower","Compact lookout with ladder access and a raised deck.","/aibuild watchtower 11x11x15"));
             case "site"->List.of(
                 new Hint("Pick a site","Choose flat, clear ground. The front starts three blocks ahead by default. Look in the direction you want the build to extend. The entrance faces back toward you.",""),

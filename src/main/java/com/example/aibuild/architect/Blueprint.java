@@ -23,7 +23,7 @@ public final class Blueprint {
     }
     public static Blueprint compile(Design d){
         Blueprint b=new Blueprint(d);
-        switch(d.kind()){case FORT->b.fort();case COTTAGE->b.cottage();case WATCHTOWER->b.lookout();case SEASIDE_VILLA->SeasideVilla.build(b::p);case MUNICIPALITY->MunicipalPalazzo.build(b::p);case PRISON->StonegatePrison.build(d,b::p);case WINTER_VILLAGE->{if(d.width()>=70&&d.depth()>=70)AlpineVillage.build(d,b::p);else WinterVillage.build(d,b::p);}}
+        switch(d.kind()){case KAFANA->BitolaKafana.build(b::p);case FORT->b.fort();case COTTAGE->b.cottage();case WATCHTOWER->b.lookout();case SEASIDE_VILLA->SeasideVilla.build(b::p);case MUNICIPALITY->MunicipalPalazzo.build(b::p);case PRISON->StonegatePrison.build(d,b::p);case WINTER_VILLAGE->{if(d.width()>=70&&d.depth()>=70)AlpineVillage.build(d,b::p);else WinterVillage.build(d,b::p);}}
         if(b.cells.size()>60000 || b.cells.isEmpty() || b.cells.lastEntry().getValue().y()!=b.h-1)throw new IllegalArgumentException("Blueprint failed geometry validation.");
         return b;
     }

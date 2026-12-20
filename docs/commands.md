@@ -43,6 +43,7 @@ One explicit size takes precedence over defaults. Use `21x19x12` or `21×19×12`
 | Ligurian seaside villa | 20×20×14 | Fixed | `/aibuild seaside villa` |
 | Palazzo Civico (municipality) | 33×31×25 | Fixed | `/aibuild municipality` |
 | Stonegate Prison | 35×43×19 | W 35–65, D 43–77; H 19–32 | `/aibuild prison` |
+| Bitola kafana | 28×24×12 | Fixed | `/aibuild kafana` |
 | Watchtower | 11×11×15 | 9–33; 11–48 | `/aibuild medieval watchtower 11x11x15` |
 | Christmas village | 70×70×48 | 53–101; 25–48 | `/aibuild Christmas village 70x70x48` |
 
@@ -51,6 +52,7 @@ One explicit size takes precedence over defaults. Use `21x19x12` or `21×19×12`
 - **Ligurian seaside villa:** `seaside villa`, `coastal villa` or `Casa del Limone`. A furnished two-story Italian home, balcony, pergola and courtyard. Its 20×20 footprint includes the landscaping. Face inland to turn the terrace toward the sea. Normal preview, confirm, replace and undo behavior applies. Explicit `20x20` and `20x20x14` are accepted.
 - **Palazzo Civico:** use `municipality`, `city hall`, `town hall`, `municipal hall`, `municipal building`, `civic hall` or `palazzo civico`. The ground-floor public desks and records office have step-free access; the east staircase leads to the furnished council chamber. The bell, working storage and workstations are vanilla mechanics, not a voting, economy or permissions system.
 - **Stonegate Prison:** prison, penitentiary, jail or gaol. The default has eight furnished cells, two floors, an intake gatehouse with a bell, four corner lookouts, service yards, a refectory, and an infirmary. The original `/aibuild large prison` is **51×63×24** and has sixteen cells. Custom designs smaller than 43 blocks wide, 55 deep, or 22 high use the compact floor plan. Corridor levers toggle individual iron doors; the timber gates are opened by hand. Supplies arrive empty: players can use the vanilla beds, barrels, cooker and brewing stand. It is a role-play build, not player moderation or a region lock.
+- **Bitola kafana:** `kafana`, `Macedonian tavern`, `кафана` or `кафеана`. The courtyard, fountain basin and grape arbour are included in the footprint. The hall has a playable jukebox and note block, usable storage, smoker, furnace and crafting table. No supplied loot, music discs or custom entities.
 - **Watchtower:** tower, watchtower or lookout.
 - **Christmas village:** Christmas village/market/tree, Xmas village/market/tree, winter village/market, holiday village/market. Use an explicit size to change the footprint. Choose the compact `70x70x48` or alpine `100x100x48` layout. Both contain the market stalls, tree, igloos and ice rink.
 

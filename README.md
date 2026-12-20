@@ -38,6 +38,10 @@ These renders show actual block layouts exported from AI Build. They are not AI 
 
 `/aibuild desert cottage 13x11x10 with a garden`
 
+### Bitola kafana
+
+`/aibuild kafana` · **28×24×12.** A Macedonian courtyard tavern inspired by Bitola: follow the cobbled lane past the česma into a timber gallery, a warm dining hall with woven geometric kilims, a barrel bar and a musicians’ nook. Dine under the grape arbour or bring ingredients for the working smoker. Storage, the hearth and the jukebox are usable vanilla blocks; players supply food, fuel and music discs.
+
 ### Medieval watchtower
 
 ![Timber watchtower on a cobblestone base with braced posts and a covered lookout](docs/presets/medieval-watchtower.png)

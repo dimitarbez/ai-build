@@ -82,7 +82,7 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
             if(args.length!=1)return List.of();
             var first=new ArrayList<>(choices);
             first.removeAll(List.of("site","presets"));
-            first.addAll(List.of("Christmas","Tuscan","seaside","fort","prison","municipality","watchtower","imagine"));
+            first.addAll(List.of("Christmas","Tuscan","seaside","kafana","fort","prison","municipality","watchtower","imagine"));
             return first.stream().filter(t->t.toLowerCase(Locale.ROOT).startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         });
         getServer().getPluginManager().registerEvents(this,this);
