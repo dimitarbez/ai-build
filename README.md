@@ -52,9 +52,11 @@ These renders show actual block layouts exported from AI Build. They are not AI 
 
 ### Casa del Limone · Ligurian seaside villa
 
-A pale apricot holiday home with green shutters, a tiled roof, a sea-facing loggia, a small courtyard fountain and a vine-trained pergola for dinner outside. Inside are a working galley, a reading nook and a double bedroom with its own balcony. The garden, roof overhangs and courtyard all fit the fixed 20×20 plot.
+![Casa del Limone: waterfront courtyard, vine pergola, green shutters and copper-topped dormer](docs/presets/seaside-villa.png)
 
-`/aibuild seaside villa` · 20×20×14 · offline, no API key. Face inland from the shore to put the entrance and terrace toward the water; the preset does not create an ocean.
+A pale apricot holiday home with green shutters, a tiled roof, a sea-facing loggia, a glass-tiled courtyard basin and a vine-trained pergola for dinner outside. Inside are a working galley, a reading nook and a double bedroom with its own balcony. The garden, roof overhangs and courtyard all fit the fixed 20×20 plot.
+
+`/aibuild seaside villa` · 20×20×14 · offline, no API key. Face inland from the shore to put the entrance and terrace toward the water; the preset does not create an ocean. [Inside the living room](docs/presets/seaside-villa-living.png) · [Under the pergola](docs/presets/seaside-villa-terrace.png).
 
 ### Palazzo Civico • Italian town hall
 

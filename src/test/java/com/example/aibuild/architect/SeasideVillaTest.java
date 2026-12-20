@@ -24,6 +24,11 @@ class SeasideVillaTest {
         assertEquals(13,cells.get(cells.size()-1).y());
         assertTrue(cells.stream().allMatch(v->v.x()>=0&&v.x()<20&&v.z()>=0&&v.z()<20&&v.y()>=0&&v.y()<14));
         assertTrue(cells.stream().map(v->v.data().split("\\[",2)[0]).distinct().count()>=55);
+        for(var c:cells){
+            String name=c.data().split("\\[",2)[0].toUpperCase(Locale.ROOT);
+            assertFalse(Set.of("GRASS_BLOCK","AZALEA","FLOWERING_AZALEA","WATER","WATER_CAULDRON").contains(name),"No dirtifying turf, guarded saplings or non-item fluids");
+            assertTrue(org.bukkit.Material.valueOf(name).isItem(),"The placement event needs a real item: "+name);
+        }
         for(String face:List.of("north","east","south","west"))
             assertTrue(cells.stream().anyMatch(v->v.data().startsWith("warped_trapdoor")&&v.data().contains("facing="+face)));
     }
@@ -53,8 +58,8 @@ class SeasideVillaTest {
     }
     @Test void houseHasFunctionalPairedFixturesAndCourtyardScenes(){
         for(int x:new int[]{5,6}){assertEquals("white_bed[part=head,facing=south]",B.at(x,6,16));assertEquals("white_bed[part=foot,facing=south]",B.at(x,6,15));}
-        assertEquals("smoker[facing=north]",B.at(5,1,16));assertEquals("water_cauldron[level=3]",B.at(6,1,16));
-        assertEquals("crafting_table",B.at(7,1,16));assertEquals("water[level=0]",B.at(3,1,3));
+        assertEquals("smoker[facing=north]",B.at(5,1,16));assertEquals("cauldron",B.at(6,1,16));
+        assertEquals("crafting_table",B.at(7,1,16));assertEquals("light_blue_stained_glass",B.at(3,1,3));
         assertTrue(B.at(9,1,8).startsWith("spruce_door"));assertEquals(B.at(9,1,8).replace("lower","upper"),B.at(9,2,8));
         assertEquals("white_candle[candles=2,lit=true]",B.at(15,2,4));assertEquals("lantern[hanging=true]",B.at(14,4,2));
     }
