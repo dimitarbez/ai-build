@@ -52,9 +52,17 @@ These renders show actual block layouts exported from AI Build. They are not AI 
 
 ### Stonegate Prison
 
-![Stonegate Prison with a stone gatehouse, four watchtowers and a brick cell block with a copper roof ridge](docs/presets/stonegate-prison.png)
+**Compact (35 × 43 × 19)**
 
-`/aibuild prison` · [Upper cell gallery and working cell controls](docs/presets/stonegate-prison-gallery.png)
+![Compact Stonegate Prison with its brick cell block, copper trim and stone watchtowers](docs/presets/stonegate-prison-compact.png)
+
+`/aibuild prison` · [Upper cell gallery](docs/presets/stonegate-prison-compact-gallery.png)
+
+**Large (51 × 63 × 24)**
+
+![Large Stonegate Prison with a stone gatehouse, four watchtowers and a brick cell block](docs/presets/stonegate-prison.png)
+
+`/aibuild large prison` · [Upper cell gallery](docs/presets/stonegate-prison-gallery.png)
 
 ## Try it
 
