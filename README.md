@@ -50,6 +50,12 @@ These renders show actual block layouts exported from AI Build. They are not AI 
 
 `/aibuild Tuscan house 17x15x12 with a garden`
 
+### Stonegate Prison
+
+![Stonegate Prison with a stone gatehouse, four watchtowers and a brick cell block with a copper roof ridge](docs/presets/stonegate-prison.png)
+
+`/aibuild prison` · [Upper cell gallery and working cell controls](docs/presets/stonegate-prison-gallery.png)
+
 ## Try it
 
 Stand at floor level on a **clear, flat site**, facing into the build. You look toward the front entrance; the near edge starts three blocks ahead. Dimensions are **width × depth × height**, not XYZ. The dimensions bound the entire design, including eaves, towers and chimneys.
