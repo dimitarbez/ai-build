@@ -14,7 +14,7 @@ public final class BriefPlanner {
         if(!configured())throw new IllegalStateException("AI interpretation is not configured.");
         var gson=new Gson();
         var schema=Map.of("type","object","required",List.of("family","style","garden"),"additionalProperties",false,"properties",Map.of(
-          "family",Map.of("type","string","enum",List.of("FORT","COTTAGE","WATCHTOWER","WINTER_VILLAGE","UNSUPPORTED")),
+          "family",Map.of("type","string","enum",List.of("FORT","COTTAGE","WATCHTOWER","WINTER_VILLAGE","PRISON","UNSUPPORTED")),
           "style",Map.of("type","string","enum",List.of("MEDIEVAL","ALPINE","DESERT","TUSCAN")),
           "garden",Map.of("type","boolean")));
         var payload=Map.of("model",model,"instructions","Classify this Minecraft architectural brief. Reject projects outside the supported building families. Select the closest requested palette; default MEDIEVAL; garden only if requested. No coordinates.","input",prompt,"max_output_tokens",160,"text",Map.of("format",Map.of("type","json_schema","name","brief","strict",true,"schema",schema)));
@@ -34,7 +34,7 @@ public final class BriefPlanner {
         var b=JsonParser.parseString(json).getAsJsonObject();
         if(!b.keySet().equals(Set.of("family","style","garden"))||!b.get("garden").getAsJsonPrimitive().isBoolean())throw new IllegalArgumentException("Invalid architectural brief.");
         String f=b.get("family").getAsString();
-        if(f.equals("UNSUPPORTED"))throw new IllegalArgumentException("That design is outside the current fort, cottage, watchtower and Christmas village families.");
+        if(f.equals("UNSUPPORTED"))throw new IllegalArgumentException("That design is outside the current fort, cottage, watchtower, prison and Christmas village families.");
         return Design.parse(prompt,Design.Kind.valueOf(f),Design.Style.valueOf(b.get("style").getAsString()),b.get("garden").getAsBoolean());
     }
 }

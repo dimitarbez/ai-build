@@ -18,6 +18,7 @@ final class BuildHelp {
                 new Hint("Christmas village (showcase)","100 × 100: wider winter grounds and more room between attractions. Both sizes need a flat site with loaded chunks.","/aibuild Christmas village 100x100x48"),
                 new Hint("Tuscan house","Brick roof, kitchen, seating and sleeping nook. Add “with a garden” for planting.","/aibuild Tuscan house 17x15x12 with a garden"),
                 new Hint("Alpine fort","Four towers, gate, walkway and courtyard market.","/aibuild alpine fort 21x19x12"),
+                new Hint("Stonegate Prison","Furnished two-story cell block, iron doors controlled from the corridor, climbable watchtowers, kitchen, infirmary and exercise yard.","/aibuild prison"),
                 new Hint("Watchtower","Compact lookout with ladder access and a raised deck.","/aibuild watchtower 11x11x15"));
             case "site"->List.of(
                 new Hint("Pick a site","Choose flat, clear ground. The front starts three blocks ahead by default. Look in the direction you want the build to extend. The entrance faces back toward you.",""),
@@ -35,7 +36,7 @@ final class BuildHelp {
                 new Hint("Volume cap","Replace checks at most 500,000 cells, including empty space between village buildings. Use a backup for anything valuable.",""));
             case "help",""->{
                 var out=new ArrayList<>(List.of(
-                    new Hint("Presets","See the village, house, fort and tower, with commands you can edit before running.","/aibuild help presets"),
+                    new Hint("Presets","See the village, house, fort, prison and tower, with commands you can edit before running.","/aibuild help presets"),
                     new Hint("Site and orientation","Find out where to stand and how to size the build.","/aibuild help site"),
                     new Hint("Preview first","Check the highlighted area and counts before starting any build.","/aibuild help preview"),
                     new Hint("Progress and undo","Use /aibuild status to check progress, /aibuild cancel to stop, and /aibuild undo to reverse your latest build. Undo is cleared on restart.","/aibuild status")));

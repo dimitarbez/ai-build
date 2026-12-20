@@ -1,10 +1,10 @@
 # AI Build · Architect
 
-A Paper plugin for watching a detailed, compact building rise in front of you. Describe the building and its bounding dimensions. The architect compiles the layout locally, checks and outlines the site, then places the **actual blocks from the ground up** after you confirm. The boss bar shows what is happening. Preset builds need no API key or world-editing dependency.
+A Paper plugin for watching a detailed, compact building rise in front of you. Describe the building and its bounding dimensions. The architect compiles the layout locally, checks and outlines the site, then places the **actual blocks from the ground up** after you confirm. The boss bar shows what is happening. Preset builds need no API key or world-editing dependency. Try `/aibuild prison` for a two-story cell block with 16 independent iron-door controls, a kitchen, an infirmary and climbable watchtowers.
 
 [Try it](#try-it) · [Preset gallery](#preset-gallery) · [Commands](docs/commands.md) · [Server setup](docs/server-setup.md) · [Verification](docs/verification.md)
 
-> This branch describes 3.0.12. Servers on older versions have different confirmation behavior.
+> This branch describes 3.0.13. Servers on older versions have different confirmation behavior.
 >
 > Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
 
