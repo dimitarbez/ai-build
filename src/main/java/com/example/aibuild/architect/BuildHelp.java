@@ -19,7 +19,7 @@ final class BuildHelp {
                 new Hint("Ligurian seaside villa","20 × 20 including gardens: a cozy coastal home with furnished rooms, a working kitchen, sea-facing balcony and vine-covered dining pergola.","/aibuild seaside villa"),
                 new Hint("Tuscan house","Brick roof, kitchen, seating and sleeping nook. Add “with a garden” for planting.","/aibuild Tuscan house 17x15x12 with a garden"),
                 new Hint("Alpine fort","Four towers, gate, walkway and courtyard market.","/aibuild alpine fort 21x19x12"),
-                new Hint("Palazzo Civico","33 × 31 × 25 Italian town hall: public desks, records office, council chamber and a bell tower.","/aibuild municipality"),
+                new Hint("Palazzo Civico","33 × 31 × 25 white quartz town hall: public desks, records office, council chamber and a bell tower.","/aibuild municipality"),
                 new Hint("Stonegate Prison (compact)","35 × 43 × 19: eight furnished cells with working locks, climbable watchtowers, kitchen, infirmary and exercise yard.","/aibuild prison"),
                 new Hint("Stonegate Prison (large)","51 × 63 × 24: sixteen furnished cells and larger grounds.","/aibuild large prison"),
                 new Hint("Bitola kafana","28 × 24 × 12: Macedonian courtyard tavern with a timber porch, grape arbour, kilims, working kitchen, barrel bar and musicians’ nook.","/aibuild kafana"),

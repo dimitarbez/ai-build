@@ -66,11 +66,11 @@ A pale apricot holiday home with green shutters, a tiled roof, a sea-facing logg
 
 ### Palazzo Civico • Italian town hall
 
-![Palazzo Civico: copper-capped clock tower, vaulted loggia and public piazza](docs/presets/municipality.png)
+![Palazzo Civico: white quartz facade, carved loggia and copper-capped clock tower](docs/presets/municipality.png)
 
 `/aibuild municipality` · **33×31×25** · [Inside the council chamber](docs/presets/municipality-council.png)
 
-Walk through the double doors to the registry and planning counters. Behind them, the records office has usable barrels and a lectern; the east stairs lead to the council chamber and public gallery. The service bell rings, the workstations open, and players can fill their own records and books. No economy or government plugin is needed.
+White quartz masonry, fluted pillars and a copper clock cap frame the piazza. Walk through the double doors to the registry and planning counters. Behind them, the records office has usable barrels and a lectern; the east stairs lead to the council chamber and public gallery. The service bell rings, the workstations open, and players can fill their own records and books. No economy or government plugin is needed.
 
 ### Stonegate Prison
 

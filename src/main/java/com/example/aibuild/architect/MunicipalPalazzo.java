@@ -18,10 +18,10 @@ final class MunicipalPalazzo {
         return material+"_stairs[facing="+facing+"]";
     }
     private static String corbel(String facing){
-        return "smooth_sandstone_stairs[facing="+facing+",half=top]";
+        return "quartz_stairs[facing="+facing+",half=top]";
     }
-    private static final String MARBLE="smooth_quartz", TRIM="smooth_sandstone", PLINTH="polished_andesite",
-        STUCCO="white_terracotta", TERRA="bricks", TIMBER="dark_oak_planks", CARVED="chiseled_sandstone",
+    private static final String MARBLE="smooth_quartz", TRIM="quartz_block", PLINTH="polished_andesite",
+        ASHLAR="quartz_bricks", TIMBER="dark_oak_planks", CARVED="chiseled_quartz_block",
         BRASS="raw_gold_block", GREEN="waxed_oxidized_cut_copper", FLUTE="quartz_pillar[axis=y]";
     private void door(int x,int y,int z,String facing,String hinge){
         String props="dark_oak_door[facing="+facing+",hinge="+hinge+",half=";
@@ -52,12 +52,13 @@ final class MunicipalPalazzo {
         for(int x=23;x<=26;x++)p(x,1,4,stair("spruce","south"));
         for(int x:new int[]{22,27}){p(x,1,4,"polished_diorite");p(x,2,4,"flowering_azalea_leaves[persistent=true]");}
         for(int x:new int[]{6,26})for(int z:new int[]{28}){
-            p(x,1,z,"cut_sandstone");p(x,2,z,"flowering_azalea_leaves[persistent=true]");
+            p(x,1,z,ASHLAR);p(x,2,z,"flowering_azalea_leaves[persistent=true]");
         }
     }
     private void shell(){
         for(int x=3;x<=29;x++)for(int z=9;z<=26;z++){
-            p(x,0,z,(x==15||x==16||x==17)?"polished_diorite":(x<10||x>22)?"smooth_sandstone":"polished_granite");
+            boolean aisle=x>=15&&x<=17, edging=x==14||x==18;
+            p(x,0,z,aisle?MARBLE:edging?"polished_andesite":(x+z)%4==0?"polished_diorite":ASHLAR);
             // A real open stairwell: no landing or ceiling clips the steps.
             if(!(x>=24&&x<=26&&z>=13&&z<=18))p(x,6,z,"stripped_spruce_wood");
             if(x!=3&&x!=29&&z!=9&&z!=26)continue;
@@ -68,17 +69,21 @@ final class MunicipalPalazzo {
             for(int y=1;y<=11;y++){
                 if(z==9&&(x==15||x==16)&&y<=2){if(y==1)door(x,y,z,"north",x==15?"left":"right");continue;}
                 boolean glazing=window&&(y==2||y==3||y==8||y==9||y==10);
-                String mat=corner?(y%2==0?CARVED:TRIM):y==1?PLINTH:y==5||y==7||y==11?TRIM:
-                    glazing?(end?"light_gray_stained_glass_pane[east=true,west=true]":"light_gray_stained_glass_pane[north=true,south=true]"):STUCCO;
+                // Rusticated quartz below, calm marble above, with a directional stringcourse.
+                String course=end?"quartz_pillar[axis=x]":"quartz_pillar[axis=z]";
+                String mat=corner?(y==5||y==7||y==11?CARVED:y%2==0?TRIM:FLUTE):
+                    y==1?PLINTH:y==5||y==7||y==11?course:
+                    glazing?(end?"light_blue_stained_glass_pane[east=true,west=true]":"light_blue_stained_glass_pane[north=true,south=true]"):
+                    y<=4?ASHLAR:MARBLE;
                 p(x,y,z,mat);
             }
             int ox=x,oz=z;if(end)oz+=z==9?-1:1;else ox+=x==3?-1:1;
             if((window||corner)&&!(z==9&&x>=9&&x<=23)){
-                for(int y:new int[]{1,7,11})p(ox,y,oz,y==7?"smooth_quartz_slab[type=top]":"cut_sandstone_slab[type=top]");
-                if(corner){for(int y=2;y<=10;y++)p(ox,y,oz,y==6?MARBLE:y%2==0?TRIM:CARVED);}
+                for(int y:new int[]{1,7,11})p(ox,y,oz,y==7?"smooth_quartz_slab[type=top]":"quartz_slab[type=top]");
+                if(corner){for(int y=2;y<=10;y++)p(ox,y,oz,y==6?CARVED:y%2==0?TRIM:FLUTE);}
             }
         }
-        // Painted shutter leaves on each principal facade, projected off the stucco.
+        // Blue-green shutters echo the patinated copper and help the glazing read against the marble.
         for(int z:new int[]{8,27})for(int x:new int[]{5,8,10,13,19,22,24,27}){
             for(int y:new int[]{8,9})p(x,y,z,"warped_trapdoor[open=true,facing="+(z==8?"north":"south")+"]");
         }
@@ -89,39 +94,41 @@ final class MunicipalPalazzo {
             p(x,1,5,"chiseled_quartz_block");col(x,2,3,5,FLUTE);p(x,4,5,"chiseled_quartz_block");
             if(x<22)p(x+1,4,5,corbel("west"));
             if(x>10)p(x-1,4,5,corbel("east"));
-            col(x,6,6,5,"cut_sandstone");p(x,7,5,"smooth_quartz_slab");
+            p(x,6,5,CARVED);p(x,7,5,"smooth_quartz_slab");
         }
-        for(int x=10;x<=22;x++)if(x%4!=2)p(x,6,5,"sandstone_wall");
-        for(int x:new int[]{9,23})for(int z=6;z<=7;z++)p(x,6,z,"sandstone_wall");
+        for(int x=10;x<=22;x++)if(x%4!=2)p(x,6,5,"diorite_wall[east=low,west=low,up=false]");
+        for(int x:new int[]{9,23})for(int z=6;z<=7;z++)p(x,6,z,"diorite_wall[north=low,south=low,up=false]");
         for(int x:new int[]{12,20})lantern(x,4,7);
-        // Pair of civic banners hung from the balcony's front, never in the walking line.
-        for(int x:new int[]{10,22}){p(x,6,6,TRIM);p(x,7,6,"cyan_banner[rotation=8]");};
+        // Pair of civic standards on the balcony, never in the walking line.
+        for(int x:new int[]{10,22}){p(x,6,6,TRIM);p(x,7,6,"cyan_banner[rotation=8]");}
     }
     private void roof(){
         for(int x=2;x<=30;x++)for(int z=8;z<=27;z++){
             int west=x-2,east=30-x,north=z-8,south=27-z,in=Math.min(Math.min(west,east),Math.min(north,south));
             int rise=Math.min(5,in),y=12+rise;
             String facing=in==north?"south":in==south?"north":in==west?"east":"west";
-            p(x,y,z,in>=5?(in==5?"bricks":"brick_slab"):stair("brick",facing));
-            if(in>0&&in<=5)p(x,y-1,z,TERRA);
+            // Keep the silhouette light; use slim stone-gray shadow lines at the drip edge and upper course.
+            String tile=in==0?"polished_diorite":in==3?"quartz":"smooth_quartz";
+            p(x,y,z,in>=5?(in==5?ASHLAR:"smooth_quartz_slab"):stair(tile,facing));
+            if(in>0&&in<=5)p(x,y-1,z,in==5?ASHLAR:MARBLE);
         }
-        // Two small dormers break the long roof plane; ochre gables and leaded windows face the square.
+        // Two small dormers break the long roof plane; chiseled quartz gables and leaded windows face the square.
         for(int cx:new int[]{8,24}){
             for(int x=cx-2;x<=cx+2;x++){
                 int q=2-Math.abs(x-cx);
                 for(int z=10;z<=14;z++){
-                    p(x,15+q,z,q==2?"waxed_exposed_cut_copper_slab":stair("brick",x<cx?"east":"west"));
-                    if(z==10&&q>0)for(int y=14;y<15+q;y++)p(x,y,z,x==cx&&y==15?"light_blue_stained_glass":TRIM);
+                    p(x,15+q,z,q==2?"waxed_weathered_cut_copper_slab":stair("quartz",x<cx?"east":"west"));
+                    if(z==10&&q>0)for(int y=14;y<15+q;y++)p(x,y,z,x==cx&&y==15?"light_blue_stained_glass":CARVED);
                 }
             }
         }
         for(int x:new int[]{5,27}){
-            col(x,12,15,22,TERRA);p(x,16,22,"polished_granite");p(x,17,22,"flower_pot");
+            col(x,12,15,22,ASHLAR);p(x,16,22,TRIM);p(x,17,22,"flower_pot");
         }
         // A stepped ridge with an oxidized copper ridge cap.
         for(int x=9;x<=23;x++)for(int z=15;z<=20;z++){
             int e=Math.min(Math.min(x-9,23-x),Math.min(z-15,20-z));
-            p(x,18+e,z,e<2?stair("brick",Math.min(x-9,23-x)<Math.min(z-15,20-z)?(x<16?"east":"west"):(z<18?"south":"north")):"waxed_exposed_cut_copper_slab");
+            p(x,18+e,z,e<2?stair(e==0?"quartz":"smooth_quartz",Math.min(x-9,23-x)<Math.min(z-15,20-z)?(x<16?"east":"west"):(z<18?"south":"north")):"waxed_weathered_cut_copper_slab");
         }
     }
     private void campanile(){
@@ -129,7 +136,7 @@ final class MunicipalPalazzo {
         for(int x=13;x<=19;x++)for(int z=8;z<=14;z++){
             boolean edge=x==13||x==19||z==8||z==14;
             boolean corner=(x==13||x==19)&&(z==8||z==14);
-            if(edge)for(int y=12;y<=16;y++)p(x,y,z,corner?TRIM:y==16?CARVED:STUCCO);
+            if(edge)for(int y=12;y<=16;y++)p(x,y,z,corner?FLUTE:y==16?CARVED:MARBLE);
             p(x,17,z,"smooth_quartz");
             if(corner){col(x,18,19,z,FLUTE);p(x,20,z,CARVED);}
             p(x,21,z,GREEN);
@@ -165,7 +172,7 @@ final class MunicipalPalazzo {
         // A rear records room with real storage; rear circulation remains open to both departments.
         for(int x=4;x<=12;x++){
             if(x==8){door(x,1,19,"north","left");col(x,3,5,19,TRIM);}
-            else col(x,1,5,19,x==5||x==11?"bookshelf":STUCCO);
+            else col(x,1,5,19,x==5||x==11?"bookshelf":MARBLE);
         }
         for(int z=20;z<=25;z++)col(12,1,5,z,TRIM);
         for(int x=4;x<=10;x++){
@@ -180,8 +187,8 @@ final class MunicipalPalazzo {
         for(int i=0;i<6;i++){
             for(int x=24;x<=26;x++){
                 // Place full risers under the tread (the open stairwell above is never capped).
-                if(i>0)col(x,1,i,13+i,"cut_sandstone");
-                p(x,1+i,13+i,stair("smooth_sandstone","south"));
+                if(i>0)col(x,1,i,13+i,ASHLAR);
+                p(x,1+i,13+i,stair("smooth_quartz","south"));
             }
             if(i>1){p(27,i,13+i,TRIM);p(27,i+1,13+i,"birch_fence");}
         }
@@ -206,7 +213,7 @@ final class MunicipalPalazzo {
         // Raised removable rail, never closing the landing on the south side.
         for(int z=13;z<=18;z++)p(27,7,z,"birch_fence[north=true,south=true]");
         for(int x:new int[]{24,25,26})p(x,7,12,"birch_fence[east=true,west=true]");
-        for(int x:new int[]{5,27}){p(x,7,24,"cut_sandstone");p(x,8,24,"flowering_azalea_leaves[persistent=true]");}
+        for(int x:new int[]{5,27}){p(x,7,24,ASHLAR);p(x,8,24,"flowering_azalea_leaves[persistent=true]");}
         // Exposed transverse roof trusses and pendant lamps.
         for(int z:new int[]{12,17,22}){
             line(4,11,z,28,z,"stripped_dark_oak_log[axis=x]");
