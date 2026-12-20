@@ -18,7 +18,8 @@ final class BuildHelp {
                 new Hint("Christmas village (showcase)","100 × 100: wider winter grounds and more room between attractions. Both sizes need a flat site with loaded chunks.","/aibuild Christmas village 100x100x48"),
                 new Hint("Tuscan house","Brick roof, kitchen, seating and sleeping nook. Add “with a garden” for planting.","/aibuild Tuscan house 17x15x12 with a garden"),
                 new Hint("Alpine fort","Four towers, gate, walkway and courtyard market.","/aibuild alpine fort 21x19x12"),
-                new Hint("Stonegate Prison","Furnished two-story cell block, iron doors controlled from the corridor, climbable watchtowers, kitchen, infirmary and exercise yard.","/aibuild prison"),
+                new Hint("Stonegate Prison (compact)","35 × 43 × 19: eight furnished cells with working locks, climbable watchtowers, kitchen, infirmary and exercise yard.","/aibuild prison"),
+                new Hint("Stonegate Prison (large)","51 × 63 × 24: sixteen furnished cells and larger grounds.","/aibuild large prison"),
                 new Hint("Watchtower","Compact lookout with ladder access and a raised deck.","/aibuild watchtower 11x11x15"));
             case "site"->List.of(
                 new Hint("Pick a site","Choose flat, clear ground. The front starts three blocks ahead by default. Look in the direction you want the build to extend. The entrance faces back toward you.",""),

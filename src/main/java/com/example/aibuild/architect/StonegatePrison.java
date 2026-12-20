@@ -10,13 +10,18 @@ final class StonegatePrison {
     private static final String BRICK="bricks", ASHLAR="stone_bricks", SLATE="deepslate_tiles",
         BASE="polished_andesite", OAK="dark_oak_planks", SPRUCE="spruce_planks",
         CARVED="chiseled_stone_bricks", COPPER="waxed_weathered_cut_copper";
-    private static final int CELL_FRONT=28, FIRST_BAY=35, BALCONY=5;
+    private static final int BALCONY=5;
     private final Writer out;
-    private final int w,l,h,c,left,right,rear;
+    private final int w,l,h,c,left,right,rear,cellFront,firstBay,bridgeEnd,outer,jamb,rail;
+    private final boolean compact;
 
     private StonegatePrison(Design d,Writer writer) {
         out=writer; w=d.width(); l=d.depth(); h=d.height(); c=w/2;
-        left=c-12; right=c+12; rear=l-5;
+        compact=w<43||l<55||h<22;
+        outer=compact?11:12; jamb=compact?5:6; rail=jamb-3;
+        left=c-outer; right=c+outer; rear=l-5;
+        cellFront=compact?23:28; firstBay=compact?28:35;
+        bridgeEnd=Math.max(firstBay,cellFront+7);
     }
     static void build(Design design,Writer writer) {
         var site=new StonegatePrison(design,writer);
@@ -64,7 +69,8 @@ final class StonegatePrison {
     }
     private void treePlanter(int x,int z,boolean blossom) {
         p(x,0,z,"rooted_dirt");
-        p(x,1,z,blossom?"flowering_azalea":"azalea");
+        // These are ornamental shrubs, not trees intended to grow off the structure's slab.
+        p(x,1,z,blossom?"flowering_azalea_leaves[persistent=true]":"azalea_leaves[persistent=true]");
     }
 
     private void ground() {
@@ -73,7 +79,7 @@ final class StonegatePrison {
                 (z==18&&Math.abs(x-c)<=9)||(z==25&&Math.abs(x-c)<=7);
             p(x,0,z,pavement(x,z,formal));
         }
-        for(int z=0;z<=CELL_FRONT;z++){
+        for(int z=0;z<=cellFront;z++){
             p(c-3,0,z,BASE);p(c+3,0,z,BASE);
         }
         for(int x=c-2;x<=c+2;x++)p(x,0,0,CARVED);
@@ -213,7 +219,8 @@ final class StonegatePrison {
 
     private void services(boolean infirmary) {
         int x0=infirmary?c+7:4, x1=infirmary?w-5:c-7;
-        int z0=infirmary?14:16,z1=infirmary?22:26,doorZ=(z0+z1)/2;
+        int z0=compact?(infirmary?13:14):(infirmary?14:16);
+        int z1=compact?(infirmary?19:21):(infirmary?22:26),doorZ=(z0+z1)/2;
         String trim=infirmary?"calcite":BASE,tile=infirmary?"polished_diorite":SPRUCE;
         for(int x=x0;x<=x1;x++)for(int z=z0;z<=z1;z++){
             boolean edge=x==x0||x==x1||z==z0||z==z1;
@@ -261,7 +268,7 @@ final class StonegatePrison {
             p(x0+1,1,z0+5,"crafting_table");
             for(int z=z0+1;z<=z0+3;z++)p(x0+3,1,z,"dark_oak_slab[type=top]");
             p(x0+3,2,z0+1,"flower_pot");
-            for(int x=x0+5;x<=x1-3;x+=3){
+            for(int x=x0+(compact?2:5);x<=x1-(compact?2:3);x+=3){
                 bench(x,1,z1-4,"north");
                 p(x,1,z1-3,"stripped_spruce_log[axis=y]");
                 p(x,2,z1-3,"spruce_pressure_plate");
@@ -279,20 +286,36 @@ final class StonegatePrison {
 
     private void yards() {
         // Reception court: seating, contrasting stone borders, trees and a still-useful wash station.
-        for(int z:new int[]{15,24}){
+        for(int z:new int[]{15,compact?20:24}){
             treePlanter(c-5,z,z==24);treePlanter(c+5,z,z==15);
             p(c-6,1,z,"stone_brick_slab");p(c+6,1,z,"stone_brick_slab");
         }
         for(int x:new int[]{c-5,c+5}){
             p(x,1,13,CARVED);p(x,2,13,"lantern");
-            p(x,1,26,CARVED);p(x,2,26,"lantern");
+            int far=compact?21:26;
+            p(x,1,far,CARVED);p(x,2,far,"lantern");
         }
-        for(int z=19;z<=21;z++)bench(c-4,1,z,"west");
-        p(c+5,1,20,"cauldron");p(c+5,1,21,"cauldron");
-        p(c+6,1,20,"barrel");p(c+6,2,20,"lantern");
+        int rest=compact?16:19, wash=rest+1;
+        for(int z=rest;z<=rest+2;z++)bench(c-4,1,z,"west");
+        p(c+5,1,wash,"cauldron");p(c+5,1,wash+1,"cauldron");
+        p(c+6,1,wash,"barrel");p(c+6,2,wash,"lantern");
         // Quiet side courts between the cell exterior and the perimeter. Clear the perimeter path.
         for(int sign:new int[]{-1,1}){
-            int edge=c+sign*15,posts=c+sign*17;
+            int edge=c+sign*(compact?13:15),posts=c+sign*(compact?15:17);
+            if(compact){
+                // Planter, bench, exercise and service strips share one narrow yard on either side.
+                for(int z=cellFront+2;z+4<rear;z+=6){
+                    p(edge,1,z,CARVED);p(edge,2,z,"lantern");
+                    bench(edge,1,z+2,sign<0?"east":"west");
+                    bench(edge,1,z+3,sign<0?"east":"west");
+                    treePlanter(posts,z+4,z%3==0);
+                }
+                for(int z=cellFront+3;z<=cellFront+5;z++){
+                    if(sign<0)p(posts,1,z,z==cellFront+4?"spruce_slab[type=top]":"stripped_spruce_log[axis=y]");
+                    else p(posts,1,z,z==cellFront+4?"composter[level=3]":"barrel[facing=up]");
+                }
+                continue;
+            }
             for(int z=30;z<rear-2;z+=8){
                 p(edge,1,z,CARVED);p(edge,2,z,"lantern");
                 bench(edge,1,z+2,sign<0?"east":"west");
@@ -307,7 +330,7 @@ final class StonegatePrison {
             }else{
                 for(int z=34;z<=39;z++){
                     p(posts,0,z,"coarse_dirt");
-                    if((z&1)==0)p(posts,1,z,"composter[level=3]");else p(posts,1,z,"flowering_azalea");
+                    if((z&1)==0)p(posts,1,z,"composter[level=3]");else p(posts,1,z,"flowering_azalea_leaves[persistent=true]");
                 }
                 p(edge,1,40,"barrel");
             }
@@ -315,51 +338,51 @@ final class StonegatePrison {
     }
 
     private void cellblock() {
-        floor(left,right,0,CELL_FRONT,rear,BASE);
-        for(int x=left+1;x<right;x++)for(int z=CELL_FRONT+1;z<rear;z++){
+        floor(left,right,0,cellFront,rear,BASE);
+        for(int x=left+1;x<right;x++)for(int z=cellFront+1;z<rear;z++){
             int dx=Math.abs(x-c);
-            p(x,0,z,dx<=5?pavement(x,z,true):(x+z)%7==0?"polished_andesite":ASHLAR);
-            boolean landing=(z>=CELL_FRONT+6&&z<=FIRST_BAY&&dx<=5)||(z>=rear-2&&dx<=5);
-            if(landing||dx>=3)p(x,BALCONY,z,landing?BASE:dx>=6?SPRUCE:SLATE);
-            boolean catwalk=z>FIRST_BAY&&z<rear-2;
-            if(dx==3&&catwalk)p(x,6,z,fence(false));
+            p(x,0,z,dx<jamb?pavement(x,z,true):(x+z)%7==0?"polished_andesite":ASHLAR);
+            boolean landing=(z>=cellFront+6&&z<=bridgeEnd&&dx<jamb)||(z>=rear-2&&dx<jamb);
+            if(landing||dx>=rail)p(x,BALCONY,z,landing?BASE:dx>=jamb?SPRUCE:SLATE);
+            boolean catwalk=z>bridgeEnd&&z<rear-2;
+            if(dx==rail&&catwalk)p(x,6,z,fence(false));
         }
         // Broad masonry stair to a cross-bridge; both wings ascend from one uninterrupted aisle.
         for(int x=c;x<=c+1;x++)for(int step=1;step<=4;step++){
-            int z=CELL_FRONT+1+step;
+            int z=cellFront+1+step;
             pillar(x,1,step-1,z,ASHLAR);p(x,step,z,stairs("stone_brick","south"));
         }
         // End walls with big framed north arch, rear access, and clerestory glazing.
-        for(int z:new int[]{CELL_FRONT,rear})for(int x=left;x<=right;x++)for(int y=1;y<=10;y++){
+        for(int z:new int[]{cellFront,rear})for(int x=left;x<=right;x++)for(int y=1;y<=10;y++){
             int dx=Math.abs(x-c);
-            if(dx<=1&&y<=3&&z==CELL_FRONT)continue;
+            if(dx<=1&&y<=3&&z==cellFront)continue;
             if(z==rear&&x==c&&y<=2){if(y==1)door(x,1,z,"dark_oak","south","left");continue;}
-            boolean pier=dx==3||dx==6||dx==12;
+            boolean pier=dx==3||dx==jamb||dx==outer;
             boolean window=(dx==4||dx==5||dx==8||dx==10)&&((y>=2&&y<=3)||(y>=7&&y<=8));
             boolean high=dx<=2&&y>=7&&y<=9;
             p(x,y,z,window?grille(true):high?glazing(true):y==5||y==10?CARVED:
                 y==1||pier?BASE:y>=6?BRICK:masonry(x,y,z));
         }
-        for(int x:new int[]{c-3,c+3})for(int z:new int[]{CELL_FRONT-1,rear+1}){
+        for(int x:new int[]{c-3,c+3})for(int z:new int[]{cellFront-1,rear+1}){
             pillar(x,1,3,z,BASE);p(x,4,z,CARVED);p(x,5,z,"lantern");
         }
         for(int x=c-2;x<=c+2;x++){
-            p(x,4,CELL_FRONT-1,x==c?CARVED:Math.abs(x-c)==2?ASHLAR:"stone_brick_slab[type=top]");
-            if(Math.abs(x-c)==2)p(x,5,CELL_FRONT-1,"brown_banner[rotation=8]");
+            p(x,4,cellFront-1,x==c?CARVED:Math.abs(x-c)==2?ASHLAR:"stone_brick_slab[type=top]");
+            if(Math.abs(x-c)==2)p(x,5,cellFront-1,"brown_banner[rotation=8]");
         }
-        p(c,3,CELL_FRONT-1,"lantern[hanging=true]");
+        p(c,3,cellFront-1,"lantern[hanging=true]");
         // Thin side walls carry pilasters, single-cell barred windows, and a string course.
-        for(int x:new int[]{left,right})for(int z=CELL_FRONT+1;z<rear;z++)for(int y=1;y<=9;y++)
+        for(int x:new int[]{left,right})for(int z=cellFront+1;z<rear;z++)for(int y=1;y<=9;y++)
             p(x,y,z,y==1?BASE:y==5?CARVED:y>=6?BRICK:masonry(x,y,z));
         for(int side:new int[]{-1,1}){
-            for(int z=CELL_FRONT+2;z<=FIRST_BAY;z++)for(int y=1;y<=9;y++)if(y!=5)
-                p(c+side*6,y,z,y==1?BASE:y==4||y==9?beam("z"):masonry(c+side*6,y,z));
-            int bays=(rear-FIRST_BAY)/5;
+            for(int z=cellFront+2;z<=firstBay;z++)for(int y=1;y<=9;y++)if(y!=5)
+                p(c+side*jamb,y,z,y==1?BASE:y==4||y==9?beam("z"):masonry(c+side*6,y,z));
+            int bays=(rear-firstBay)/5;
             for(int i=0;i<bays;i++){
-                int a=FIRST_BAY+(rear-FIRST_BAY)*i/bays, b=FIRST_BAY+(rear-FIRST_BAY)*(i+1)/bays;
+                int a=firstBay+(rear-firstBay)*i/bays, b=firstBay+(rear-firstBay)*(i+1)/bays;
                 cell(side,a,b,1,i);
                 cell(side,a,b,6,i);
-                int wx=c+side*12, ext=wx+side;
+                int wx=c+side*outer, ext=wx+side;
                 p(ext,2,a,"andesite_wall");p(ext,3,a,BASE);
                 p(ext,4,a,"polished_andesite_slab");
                 p(ext,6,a,"stone_brick_stairs[facing="+(side<0?"east":"west")+",half=top]");
@@ -369,37 +392,40 @@ final class StonegatePrison {
                 p(ext,7,mid,(i&1)==0?BASE:"polished_andesite_slab[type=top]");
                 if((i&1)==0)p(ext,6,mid,"lantern[hanging=true]");
                 // Lower lights hang beneath the balcony. Upper lamps hang on the structural cross-ties.
-                p(c+side*5,4,mid,"lantern[hanging=true]");
-                p(c+side*5,9,mid,"lantern[hanging=true]");
-                for(int x=c-6;x<=c+6;x++)p(x,10,mid,beam("x"));
+                p(c+side*(jamb-1),4,mid,"lantern[hanging=true]");
+                p(c+side*(jamb-1),9,mid,"lantern[hanging=true]");
+                for(int x=c-jamb;x<=c+jamb;x++)p(x,10,mid,beam("x"));
                 p(c,9,mid,"iron_bars"); p(c,8,mid,"lantern[hanging=true]");
             }
         }
-        p(c-5,1,CELL_FRONT+1,"barrel");p(c+5,1,CELL_FRONT+1,"bookshelf");
-        p(c-5,2,CELL_FRONT+1,"lantern");p(c+5,2,CELL_FRONT+1,"lantern");
+        p(c-jamb+1,1,cellFront+1,"barrel");p(c+jamb-1,1,cellFront+1,"bookshelf");
+        p(c-jamb+1,2,cellFront+1,"lantern");p(c+jamb-1,2,cellFront+1,"lantern");
         // Two lower side benches and an upper guard station away from cell levers.
-        bench(c-4,1,CELL_FRONT+3,"west");bench(c+4,1,CELL_FRONT+3,"east");
-        p(c-5,6,rear-1,"lectern[facing=east]");
-        p(c+5,6,rear-1,"barrel");p(c+5,7,rear-1,"lantern");
+        bench(c-4,1,cellFront+3,"west");bench(c+4,1,cellFront+3,"east");
+        p(c-jamb+1,6,rear-1,"lectern[facing=east]");
+        p(c+jamb-1,6,rear-1,"barrel");p(c+jamb-1,7,rear-1,"lantern");
         for(int x=left-1;x<=right+1;x++){
             int dx=Math.abs(x-c);
-            int y=dx<=6?13+(6-dx):10+(13-dx)/2;
-            for(int z=CELL_FRONT-1;z<=rear+1;z++){
-                boolean skylight=dx==4&&z>CELL_FRONT+5&&z<rear-4&&z%7<=1;
+            int y=dx<=jamb?13+(jamb-dx):10+(outer+1-dx)/2;
+            for(int z=cellFront-1;z<=rear+1;z++){
+                // At the narrowest sites the projecting eave meets the corner tower,
+                // not the cell wall. Leave the tower's lantern plinth intact.
+                if(compact&&dx==outer+1&&z>=l-6&&(x<=5||x>=w-6))continue;
+                boolean skylight=dx==4&&z>cellFront+5&&z<rear-4&&z%7<=1;
                 p(x,y,z,dx==0?COPPER:skylight?"glass":stairs("deepslate_tile",x<c?"east":"west"));
             }
-            for(int z:new int[]{CELL_FRONT,rear})for(int gy=11;gy<y;gy++)
+            for(int z:new int[]{cellFront,rear})for(int gy=11;gy<y;gy++)
                 p(x,gy,z,dx==0?beam("y"):dx<=3&&gy>12&&gy<16?glazing(true):BRICK);
         }
         // An extra solid fascia under the roof where overhang meets the side wall.
-        for(int z=CELL_FRONT;z<=rear;z++)for(int x:new int[]{left,right})p(x,10,z,SLATE);
-        for(int z:new int[]{CELL_FRONT+4,rear-3})for(int x:new int[]{c-7,c+7}){
+        for(int z=cellFront;z<=rear;z++)for(int x:new int[]{left,right})p(x,10,z,SLATE);
+        for(int z:new int[]{cellFront+4,rear-3})for(int x:new int[]{c-7,c+7}){
             pillar(x,13,15,z,BRICK);p(x,16,z,"brick_slab[type=top]");
         }
     }
 
     private void cell(int side,int a,int b,int y0,int bay) {
-        int jamb=c+side*6, shell=c+side*12, dz=(a+b)/2;
+        int jamb=c+side*this.jamb, shell=c+side*outer, dz=(a+b)/2;
         String hallFace=side<0?"east":"west";
         for(int z=a;z<b;z++){
             if(z==dz)door(jamb,y0,z,"iron",hallFace,side<0?"right":"left");

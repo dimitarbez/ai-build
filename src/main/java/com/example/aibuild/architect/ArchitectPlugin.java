@@ -75,6 +75,8 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
             if(args.length==2&&args[0].equalsIgnoreCase("help"))
                 return choices.stream().filter(t->Set.of("site","presets","preview","ai","replace").contains(t)
                     &&t.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
+            if(args.length==2&&(args[0].equalsIgnoreCase("large")||args[0].equalsIgnoreCase("grand")))
+                return "prison".startsWith(args[1].toLowerCase(Locale.ROOT))?List.of("prison"):List.of();
             if(args.length!=1)return List.of();
             var first=new ArrayList<>(choices);
             first.removeAll(List.of("site","presets"));
@@ -428,21 +430,53 @@ public final class ArchitectPlugin extends JavaPlugin implements Listener, Comma
         if(!item.isItem())throw new IllegalArgumentException("No placement item for "+data.getMaterial());
         if(beforeTile!=null&&old.getMaterial()==data.getMaterial())b.setBlockData(empty,false);
         b.setBlockData(data,false);
+        BlockData written=b.getBlockData();
+        if(!written.equals(data)){
+            // No place listener has run. Restore an immediate normalization of our own material,
+            // or an empty cell we deliberately staged, without replacing an unrelated state.
+            if(written.getMaterial()==data.getMaterial()||(beforeTile!=null&&
+                old.getMaterial()==data.getMaterial()&&written.getMaterial().isAir()))
+                restore(b,previous.getBlockData(),beforeTile);
+            placeDiagnostic(b,j,"world-write-mismatch",old,data,written,written,false,true);
+            stop(j,"Paper did not keep the requested placement at "+x+" "+y+" "+z
+                +". Check the server log. /aibuild undo reverses recorded changes.",true);return;
+        }
         Object proposed=tileFingerprint(b);
         if(j.replace&&proposed!=null&&j.capturedTiles>=MAX_TILE_SNAPSHOTS){
             restore(b,previous.getBlockData(),beforeTile);stopTileLimit(j);return;
         }
-        boolean accepted=false;
+        var event=new BlockPlaceEvent(b,previous,b.getRelative(BlockFace.DOWN),new ItemStack(item),p,true,EquipmentSlot.HAND);
+        var verdict=PlacementPolicy.PlacementVerdict.CANCELLED;
+        BlockData after=written;
         try{
-            var event=new BlockPlaceEvent(b,previous,b.getRelative(BlockFace.DOWN),new ItemStack(item),p,true,EquipmentSlot.HAND);
-            Bukkit.getPluginManager().callEvent(event);accepted=!event.isCancelled()&&event.canBuild()&&b.getBlockData().equals(data);
-        }finally{if(!accepted&&matchesCurrent(b,data,proposed))restore(b,previous.getBlockData(),beforeTile);}
-        if(!accepted){
-            stop(j,"Placement was refused or changed by a callback at "+x+" "+y+" "+z+". /aibuild undo reverses recorded changes.",true);return;
+            Bukkit.getPluginManager().callEvent(event);
+            after=b.getBlockData();
+            verdict=PlacementPolicy.PlacementVerdict.from(event.isCancelled(),event.canBuild(),after.equals(data));
+        }finally{
+            if(verdict!=PlacementPolicy.PlacementVerdict.ACCEPT&&matchesCurrent(b,data,proposed))
+                restore(b,previous.getBlockData(),beforeTile);
+        }
+        if(verdict!=PlacementPolicy.PlacementVerdict.ACCEPT){
+            placeDiagnostic(b,j,verdict.name().toLowerCase(Locale.ROOT),old,data,written,after,event.isCancelled(),event.canBuild());
+            String why=switch(verdict){
+                case CANCELLED->"A server plugin vetoed placement at ";
+                case BUILD_DENIED->"A server plugin denied build permission at ";
+                case BLOCK_CHANGED->"A placement callback changed the block at ";
+                case ACCEPT->throw new IllegalStateException("No placement failure");
+            };
+            stop(j,why+x+" "+y+" "+z+". /aibuild undo reverses recorded changes.",true);return;
         }
         remember(j,x,y,z,previous.getBlockData(),data,beforeTile,proposed==null?null:tileFingerprint(b));
         j.index=idx+1;
     }
+    private void placeDiagnostic(Block block,Job job,String reason,BlockData before,BlockData expected,
+                                 BlockData written,BlockData after,boolean cancelled,boolean canBuild){
+        getLogger().warning("Placement "+reason+" world="+block.getWorld().getName()+" pos="
+            +block.getX()+","+block.getY()+","+block.getZ()+" replace="+job.replace
+            +" old="+before.getAsString()+" requested="+expected.getAsString()+" written="+written.getAsString()
+            +" after="+after.getAsString()+" cancelled="+cancelled+" canBuild="+canBuild);
+    }
+
     private void stopTileLimit(Job j){
         stop(j,"Block entity undo limit reached ("+MAX_TILE_SNAPSHOTS+"). Use /aibuild undo or retry a smaller plot.",true);
     }

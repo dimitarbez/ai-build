@@ -1,6 +1,6 @@
 # AI Build command reference
 
-This guide describes **3.0.13**. Earlier server installations may use a different confirmation workflow. Commands are run by a player **in game**, not from the server console.
+This guide describes **3.0.14**. Earlier server installations may use a different confirmation workflow. Commands are run by a player **in game**, not from the server console.
 
 ## First build
 
@@ -40,17 +40,17 @@ One explicit size takes precedence over defaults. Use `21x19x12` or `21×19×12`
 |---|---:|---|---|
 | Fort | 21×19×12 | 17–101; 10–48 | `/aibuild alpine fort 21x19x12` |
 | Cottage | 13×11×10 | 9–101; 8–48 | `/aibuild Tuscan house 17x15x12 with a garden` |
-| Stonegate Prison | 51×63×24 | W 43–65, D 55–77; H 22–32 | `/aibuild prison` |
+| Stonegate Prison | 35×43×19 | W 35–65, D 43–77; H 19–32 | `/aibuild prison` |
 | Watchtower | 11×11×15 | 9–33; 11–48 | `/aibuild medieval watchtower 11x11x15` |
 | Christmas village | 70×70×48 | 53–101; 25–48 | `/aibuild Christmas village 70x70x48` |
 
 - **Fort:** fort, fortress, castle, stronghold or keep.
 - **Cottage:** cottage, cabin, house, lodge or chalet. Try a desert cottage for sandstone/acacia or a Tuscan house for brick roofing and a furnished interior.
-- **Stonegate Prison:** prison, penitentiary, jail or gaol. The default includes 16 furnished cells, a stair and gallery, an intake gatehouse with a bell, four corner lookouts, service yards, a refectory, and an infirmary. Corridor levers toggle each cell’s iron door; the timber entrance gates are opened by hand. Supplies arrive empty: players can use the vanilla beds, barrels, cooker and brewing stand. It is a role-play build, not player moderation or a region lock.
+- **Stonegate Prison:** prison, penitentiary, jail or gaol. The default has eight furnished cells, two floors, an intake gatehouse with a bell, four corner lookouts, service yards, a refectory, and an infirmary. The original `/aibuild large prison` is **51×63×24** and has sixteen cells. Custom designs smaller than 43 blocks wide, 55 deep, or 22 high use the compact floor plan. Corridor levers toggle individual iron doors; the timber gates are opened by hand. Supplies arrive empty: players can use the vanilla beds, barrels, cooker and brewing stand. It is a role-play build, not player moderation or a region lock.
 - **Watchtower:** tower, watchtower or lookout.
 - **Christmas village:** Christmas village/market/tree, Xmas village/market/tree, winter village/market, holiday village/market. Use an explicit size to change the footprint. Choose the compact `70x70x48` or alpine `100x100x48` layout. Both contain the market stalls, tree, igloos and ice rink.
 
-Medieval, alpine and desert select supported palettes; Tuscan is designed for cottages. `with a garden` adds plants where the preset supports them. `no garden`, `without a garden` and `bare` disable that option. Without a size, `large` or `grand` adds 4 to width/depth and 2 to height for non-winter presets. Stonegate Prison and the winter village use their own fixed palettes.
+Medieval, alpine and desert select supported palettes; Tuscan is designed for cottages. `with a garden` adds plants where the preset supports them. `no garden`, `without a garden` and `bare` disable that option. Without a size, `large` or `grand` adds 4 to width/depth and 2 to height for forts, cottages and watchtowers; for a prison it selects the original 51×63×24 variant. Stonegate Prison and the winter village use their own fixed palettes.
 
 ## Replace and undo
 
@@ -63,7 +63,7 @@ Medieval, alpine and desert select supported palettes; Tuscan is designed for co
 1. In replacement mode, the center of the front edge starts where you stood and the foundation starts **one block below your feet**.
 2. Read the coordinates and counts for new, replaced and cleared blocks. Blue particles show general bounds; green, gold and red dots sample those three effects in the affected positions. Move closer to inspect large plots, or use the counts and coordinates if particles are hard to see. **The preview changes nothing.** Step outside the previewed volume; other non-spectator players must also be out. Run `/aibuild confirm` within 60 seconds or cancel.
 3. Replacement checks the entire bounding volume up to **500,000 cells**, not 500,000 placements. Unplanned positions are cleared, even between the Christmas market structures and above the walking space inside the previewed height.
-4. Replacement can remove chests and their contents, bedrock, water, lava and waterlogged blocks. Use a world backup first. The preview’s counts are estimates. Edits must pass protection events and stay within loaded chunks and world limits. Outside fluids can flow back or spread. In 3.0.13, confirmation authorizes replacement in the entire marked box, not just the states seen in preview. If someone adds or edits blocks after the preview, the current block is replaced or cleared when the job reaches it. Protection vetoes and edits made by protection callbacks still stop the job.
+4. Replacement can remove chests and their contents, bedrock, water, lava and waterlogged blocks. Use a world backup first. The preview’s counts are estimates. Edits must pass protection events and stay within loaded chunks and world limits. Outside fluids can flow back or spread. In 3.0.14, confirmation authorizes replacement in the entire marked box, not just the states seen in preview. If someone adds or edits blocks after the preview, the current block is replaced or cleared when the job reaches it. Protection vetoes and edits made by protection callbacks still stop the job.
 5. Undo retains one recent build per builder, including partial placement after cancel, and is bounded across builders. It restores matching blocks only, leaves later player/plugin changes and protection-denied edits alone, and is lost on a server/plugin restart or superseded by a later build with changes. Undo can restore captured block-entity contents but not fluid flow outside its recorded changes. If undo pauses for unloaded chunks or a player in the way, return to the loaded area, clear the footprint and run `/aibuild undo` again.
 
 ## AI and offline modes
@@ -82,6 +82,7 @@ For a new layout, try `/aibuild ai seaside lighthouse with a balcony and furnish
 |---|---|
 | Site occupied | Pick a clear site or explicitly preview a replacement. Normal builds do not flatten terrain or clear vegetation. |
 | Unloaded chunk, world height or border | Choose a smaller footprint or a fully loaded, in-bounds site with room above the foundation. The plugin does not load chunks for you. |
+| A server plugin vetoed placement or denied build permission | The server has blocked this placement; `/aibuild undo` reverses earlier writes where allowed. Pick an allowed site or ask an administrator to check the server log. `replace` does not bypass protections. |
 | No local match | Start with `/aibuild help presets`. Without an API key, use a recognized family name. |
 | Builder busy or build cooldown | Use `status` or `cancel`; otherwise wait. The default build cooldown is 15 seconds after placement starts. Optional provider requests also have a separate throttle. |
 | No preview, expired, or someone is inside | Re-run the original build command if the preview expired; otherwise have everyone step outside and confirm before it expires. |

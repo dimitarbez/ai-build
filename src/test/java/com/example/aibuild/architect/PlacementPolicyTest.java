@@ -5,6 +5,18 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PlacementPolicyTest {
+    @Test void placementVerdictsNeverAcceptVetoesOrCallbackMutations() {
+        var accept=PlacementPolicy.PlacementVerdict.ACCEPT;
+        var cancelled=PlacementPolicy.PlacementVerdict.CANCELLED;
+        var denied=PlacementPolicy.PlacementVerdict.BUILD_DENIED;
+        var changed=PlacementPolicy.PlacementVerdict.BLOCK_CHANGED;
+        assertEquals(accept,PlacementPolicy.PlacementVerdict.from(false,true,true));
+        assertEquals(cancelled,PlacementPolicy.PlacementVerdict.from(true,true,true));
+        assertEquals(cancelled,PlacementPolicy.PlacementVerdict.from(true,false,false));
+        assertEquals(denied,PlacementPolicy.PlacementVerdict.from(false,false,true));
+        assertEquals(denied,PlacementPolicy.PlacementVerdict.from(false,false,false));
+        assertEquals(changed,PlacementPolicy.PlacementVerdict.from(false,true,false));
+    }
     @Test void requiresExplicitCommandPrefix() {
         assertTrue(PlacementPolicy.isReplacement("REPLACE small fort"));
         assertTrue(PlacementPolicy.isReplacement("replace"));

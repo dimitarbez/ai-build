@@ -17,6 +17,14 @@ final class PlacementPolicy {
     static boolean canPlace(Material material, boolean replace) {
         return replace || material.isAir();
     }
+    enum PlacementVerdict {
+        ACCEPT, CANCELLED, BUILD_DENIED, BLOCK_CHANGED;
+        static PlacementVerdict from(boolean cancelled,boolean mayBuild,boolean matches) {
+            if(cancelled)return CANCELLED;
+            if(!mayBuild)return BUILD_DENIED;
+            return matches?ACCEPT:BLOCK_CHANGED;
+        }
+    }
     enum Fluid { WATER, LAVA, WATERLOGGED }
     static Fluid fluid(BlockData data) {
         Material type = data.getMaterial();

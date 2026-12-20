@@ -6,29 +6,34 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class StonegatePrisonTest {
     private static final Design DEFAULT=Design.parse("prison",null,null,null);
+    private static final Design LARGE=Design.parse("large prison",null,null,null);
     private static final int C=25;
     private static final int[] BAYS={35,40,46,52,58};
 
     @Test void namesDimensionsAndHelpStayUsable() {
         assertEquals(Design.Kind.PRISON,DEFAULT.kind());
-        assertEquals("Stonegate Prison 51×63×24",DEFAULT.label());
+        assertEquals("Stonegate Prison 35×43×19",DEFAULT.label());
+        assertEquals("Stonegate Prison 51×63×24",LARGE.label());
+        assertEquals(LARGE,Design.parse("prison 51x63x24",null,null,null));
+        assertEquals(DEFAULT,Design.parse("large prison 35x43x19",null,null,null));
         assertEquals(DEFAULT,Design.parse("stone jail",null,null,null));
         assertEquals(DEFAULT,Design.parse("build a fortress-style penitentiary",null,null,null));
         assertEquals(DEFAULT,BriefPlanner.decode("build a correctional facility",
             "{\"family\":\"PRISON\",\"style\":\"MEDIEVAL\",\"garden\":false}"));
-        assertThrows(IllegalArgumentException.class,()->Design.parse("prison 42x55x22",null,null,null));
+        assertThrows(IllegalArgumentException.class,()->Design.parse("prison 34x43x19",null,null,null));
         assertThrows(IllegalArgumentException.class,()->Design.parse("prison 65x78x32",null,null,null));
-        assertThrows(IllegalArgumentException.class,()->Design.parse("prison 51x63x21",null,null,null));
+        assertThrows(IllegalArgumentException.class,()->Design.parse("prison 35x43x18",null,null,null));
         assertTrue(BuildHelp.page("presets",false,false,false).stream().anyMatch(h->h.example().equals("/aibuild prison")));
+        assertTrue(BuildHelp.page("presets",false,false,false).stream().anyMatch(h->h.example().equals("/aibuild large prison")));
     }
 
     @Test void planRemainsBoundedDetailedAndDeterministicAtExtremes() {
         var standard=Blueprint.compile(DEFAULT);
         assertEquals(standard.cells(),Blueprint.compile(DEFAULT).cells());
-        for(String brief:List.of("prison 43x55x22","prison 44x56x23","prison 65x77x32")){
+        for(String brief:List.of("prison 35x43x19","prison 36x44x20","prison 43x55x22","prison 44x56x23","prison 65x77x32")){
             Design d=Design.parse(brief,null,null,null);
             var b=Blueprint.compile(d);
-            assertTrue(b.cells().size()>8000);
+            assertTrue(b.cells().size()>6200);
             assertTrue(b.cells().size()<60000);
             assertEquals(d.height()-1,b.cells().get(b.cells().size()-1).y());
             assertTrue(b.cells().stream().allMatch(p->p.x()>=0&&p.x()<d.width()&&p.z()>=0&&p.z()<d.depth()
@@ -38,7 +43,7 @@ class StonegatePrisonTest {
     }
 
     @Test void everyCellHasAPairedIronDoorAnIndependentControlAndUsableFixtures() {
-        var b=Blueprint.compile(DEFAULT);
+        var b=Blueprint.compile(LARGE);
         long lower=b.cells().stream().filter(p->p.data().startsWith("iron_door")&&p.data().contains("half=lower")).count();
         long switches=b.cells().stream().filter(p->p.data().startsWith("lever")).count();
         assertEquals(16,lower);
@@ -58,7 +63,7 @@ class StonegatePrisonTest {
         }
     }
     @Test void gatewayStartsWithTheSettledGateAndMasonryStates() {
-        var b=Blueprint.compile(DEFAULT);
+        var b=Blueprint.compile(LARGE);
         assertEquals("andesite_wall[east=tall]",b.at(C-2,1,2));
         assertEquals("andesite_wall[west=tall]",b.at(C+2,1,2));
         for(int x=C-1;x<=C+1;x++)
@@ -70,7 +75,7 @@ class StonegatePrisonTest {
     }
 
     @Test void bothFloorsAndServiceRoomsHaveContinuousWalkwaysAndClimbableTowers() {
-        var b=Blueprint.compile(DEFAULT);
+        var b=Blueprint.compile(LARGE);
         var lower=reachable(b,C,1,0);
         assertTrue(lower.contains(key(C,27)),"courtyard");
         assertTrue(lower.contains(key(15,20)),"canteen");
@@ -96,6 +101,49 @@ class StonegatePrisonTest {
         assertTrue(b.cells().stream().anyMatch(x->x.data().startsWith("smoker")));
         assertTrue(b.cells().stream().anyMatch(x->x.data().equals("brewing_stand")));
     }
+    @Test void compactRetainsWorkingRoomsStairsAndEightIndependentlyAccessibleCells() {
+        var b=Blueprint.compile(DEFAULT); int c=17;
+        assertEquals(8,b.cells().stream().filter(p->p.data().startsWith("iron_door")
+            &&p.data().contains("half=lower")).count());
+        assertEquals(8,b.cells().stream().filter(p->p.data().startsWith("lever")).count());
+        var low=reachable(b,c,1,0);var high=reachable(b,c,6,29);
+        for(int side:new int[]{-1,1})for(int a:new int[]{28,33}){
+            int mid=a+2,door=c+side*5;
+            assertTrue(low.contains(key(c+8*side,mid)));
+            assertTrue(high.contains(key(c+8*side,mid)));
+            for(int y:new int[]{1,6}){
+                assertTrue(b.at(door,y,mid).contains("half=lower"));
+                assertTrue(b.at(door,y+1,mid).contains("half=upper"));
+                assertTrue(b.at(door-side,y+1,mid-1).startsWith("lever[face=wall"));
+                assertTrue(b.at(c+side*10,y,a+1).contains("part=head"));
+            }
+        }
+        assertTrue(low.contains(key(9,17)),"compact canteen");
+        assertTrue(low.contains(key(25,16)),"compact infirmary");
+        assertTrue(low.contains(key(c,37)),"compact rear exit");
+        for(int n=1;n<=4;n++){
+            assertEquals("stone_brick_stairs[facing=south]",b.at(c,n,24+n));
+            assertEquals("air",b.at(c,n+2,24+n));
+        }
+        for(int y=1;y<=15;y++)assertEquals("ladder[facing=west]",b.at(c+3,y,7));
+        assertEquals("bell[attachment=floor,facing=north]",b.at(c,17,7));
+        for(int x:new int[]{5,29}){
+            assertEquals("chiseled_stone_bricks",b.at(x,10,37),"roof clears corner plinth");
+            assertEquals("lantern",b.at(x,11,37));
+        }
+        assertEquals("smoker[facing=east]",b.at(5,1,16));
+        assertEquals("brewing_stand",b.at(29,2,18));
+    }
+
+    @Test void decorativePlantsUsePersistentFoliageRatherThanGrowableTreeBlocks() {
+        for(var design:List.of(DEFAULT,LARGE)){
+            var b=Blueprint.compile(design);
+            assertTrue(b.cells().stream().noneMatch(p->Set.of("azalea","flowering_azalea").contains(material(p.data()))));
+            assertTrue(b.cells().stream().anyMatch(p->p.data().equals("azalea_leaves[persistent=true]")));
+            assertTrue(b.cells().stream().anyMatch(p->p.data().equals("flowering_azalea_leaves[persistent=true]")));
+        }
+    }
+
     private static String material(String s) {return s.split("\\[",2)[0];}
     private static int key(int x,int z){return x*128+z;}
     private static boolean walkThrough(String s) {

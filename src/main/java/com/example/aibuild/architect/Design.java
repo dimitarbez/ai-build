@@ -9,9 +9,9 @@ public record Design(Kind kind, Style style, int width, int depth, int height, b
     private static final Pattern SIZE=Pattern.compile("(?i)(?<![\\w.-])(\\d{1,6})\\s*[x×]\\s*(\\d{1,6})\\s*[x×]\\s*(\\d{1,6})(?![\\w.-])");
     public Design {
         if(kind==null || style==null) throw new IllegalArgumentException("Choose a family and a style.");
-        int mw=kind==Kind.PRISON?43:kind==Kind.WINTER_VILLAGE?53:kind==Kind.FORT?17:9;
-        int md=kind==Kind.PRISON?55:mw;
-        int mh=kind==Kind.PRISON?22:kind==Kind.WINTER_VILLAGE?25:kind==Kind.FORT?10:kind==Kind.COTTAGE?8:11;
+        int mw=kind==Kind.PRISON?35:kind==Kind.WINTER_VILLAGE?53:kind==Kind.FORT?17:9;
+        int md=kind==Kind.PRISON?43:mw;
+        int mh=kind==Kind.PRISON?19:kind==Kind.WINTER_VILLAGE?25:kind==Kind.FORT?10:kind==Kind.COTTAGE?8:11;
         int maxw=kind==Kind.PRISON?65:kind==Kind.WATCHTOWER?33:101;
         int maxd=kind==Kind.PRISON?77:maxw, maxh=kind==Kind.PRISON?32:48;
         if(width<mw||width>maxw||depth<md||depth>maxd||height<mh||height>maxh)
@@ -33,8 +33,10 @@ public record Design(Kind kind, Style style, int width, int depth, int height, b
         Style t=s.matches(".*\\b(tuscan|tuscany|italian farmhouse)\\b.*")?Style.TUSCAN:s.matches(".*\\b(desert|sandstone|oasis)\\b.*")?Style.DESERT:s.matches(".*\\b(alpine|snowy|snow|taiga)\\b.*")?Style.ALPINE:s.matches(".*\\b(medieval|stone)\\b.*")?Style.MEDIEVAL:palette==null?Style.MEDIEVAL:palette;
         if(k==Kind.WINTER_VILLAGE)t=Style.ALPINE;
         if(k==Kind.PRISON)t=Style.MEDIEVAL;
-        int[] dims=switch(k){case FORT->new int[]{21,19,12};case COTTAGE->new int[]{13,11,10};case WATCHTOWER->new int[]{11,11,15};case WINTER_VILLAGE->new int[]{70,70,48};case PRISON->new int[]{51,63,24};};
-        if(k!=Kind.WINTER_VILLAGE&&s.matches(".*\\b(large|grand)\\b.*")){dims[0]+=4;dims[1]+=4;dims[2]+=2;}
+        int[] dims=switch(k){case FORT->new int[]{21,19,12};case COTTAGE->new int[]{13,11,10};case WATCHTOWER->new int[]{11,11,15};case WINTER_VILLAGE->new int[]{70,70,48};case PRISON->new int[]{35,43,19};};
+        boolean large=s.matches(".*\\b(large|grand)\\b.*");
+        if(k==Kind.PRISON&&(large||s.matches(".*\\bshowcase\\b.*")))dims=new int[]{51,63,24};
+        else if(k!=Kind.WINTER_VILLAGE&&large){dims[0]+=4;dims[1]+=4;dims[2]+=2;}
         Matcher m=SIZE.matcher(s);
         if(m.find()){
             for(int i=0;i<3;i++)dims[i]=Integer.parseInt(m.group(i+1));
