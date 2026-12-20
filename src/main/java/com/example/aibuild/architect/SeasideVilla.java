@@ -117,7 +117,7 @@ final class SeasideVilla {
         p(5,4,6,"lantern[hanging=true]");
         p(4,1,7,"spruce_stairs[facing=south]");p(5,1,7,"spruce_stairs[facing=south]");
         // A lit entry niche and a glazed address tile beside the front door.
-        p(10,3,8,"light_blue_glazed_terracotta[facing=north]");p(9,4,7,"spruce_trapdoor[half=top]");
+        p(10,3,8,"light_blue_glazed_terracotta[facing=north]");p(9,4,7,TIMBER+"[axis=z]");
         p(9,3,7,"lantern[hanging=true]");
     }
     private void pergola(){
@@ -130,8 +130,9 @@ final class SeasideVilla {
         for(int z=2;z<=6;z++)p(18,5,z,z==3||z==5?GRAPE:OLIVE);
         for(int x:new int[]{13,14,16,17})p(x,5,6,x%2==0?GRAPE:OLIVE);
         p(12,5,2,GRAPE);p(13,5,2,OLIVE);p(14,4,2,"lantern[hanging=true]");
-        p(17,4,6,"lantern[hanging=true]");
-        for(int x=14;x<=16;x++)p(x,1,4,"dark_oak_slab[type=top]");
+        p(15,4,6,"lantern[hanging=true]");
+        p(14,1,4,"dark_oak_stairs[facing=west,half=top]");p(15,1,4,"dark_oak_slab[type=top]");
+        p(16,1,4,"dark_oak_stairs[facing=east,half=top]");
         p(15,2,4,"white_candle[candles=2,lit=true]");pottery(16,2,4);
         for(int x:new int[]{14,16}){p(x,1,3,"birch_stairs[facing=north]");p(x,1,5,"birch_stairs[facing=south]");}
     }

@@ -61,6 +61,10 @@ class SeasideVillaTest {
         assertEquals("smoker[facing=north]",B.at(5,1,16));assertEquals("cauldron",B.at(6,1,16));
         assertEquals("crafting_table",B.at(7,1,16));assertEquals("light_blue_stained_glass",B.at(3,1,3));
         assertTrue(B.at(9,1,8).startsWith("spruce_door"));assertEquals(B.at(9,1,8).replace("lower","upper"),B.at(9,2,8));
+        for(var lamp:B.cells().stream().filter(v->v.data().equals("lantern[hanging=true]")).toList()){
+            String bracket=B.at(lamp.x(),lamp.y()+1,lamp.z());
+            assertTrue(bracket.startsWith("stripped_spruce_log")||bracket.equals("smooth_sandstone"),"Solid overhead support at "+lamp);
+        }
         assertEquals("white_candle[candles=2,lit=true]",B.at(15,2,4));assertEquals("lantern[hanging=true]",B.at(14,4,2));
     }
 }
